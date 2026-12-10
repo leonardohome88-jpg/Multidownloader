@@ -135,7 +135,7 @@
                             <ColumnDefinition Width="190"/>
                         </Grid.ColumnDefinitions>
                         <Grid>
-                            <TextBox x:Name="TxtEnlaces" AcceptsReturn="True" TextWrapping="NoWrap" Height="128"
+                            <TextBox x:Name="TxtEnlaces" AcceptsReturn="True" TextWrapping="NoWrap" Height="176"
                                      VerticalContentAlignment="Top" Padding="38,10,10,10" FontFamily="Consolas" FontSize="13"
                                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextChanged="TxtEnlaces_TextChanged"
                                      GotKeyboardFocus="TxtEnlaces_Foco" LostKeyboardFocus="TxtEnlaces_Foco"/>
@@ -143,13 +143,21 @@
                                        VerticalAlignment="Top" HorizontalAlignment="Left" Margin="13,12,0,0" IsHitTestVisible="False"/>
                             <TextBlock x:Name="Placeholder" IsHitTestVisible="False" Margin="41,11,0,0" Foreground="{DynamicResource TextSoft}"
                                        FontSize="13.5" LineHeight="21">
-                                <Run Text="Pega aquí varios enlaces o nombres de canciones (uno por línea)…" FontWeight="SemiBold"/>
+                                <Run Text="Pega aquí varios enlaces (uno por línea), o usa «Buscar en YouTube»…" FontWeight="SemiBold"/>
                                 <LineBreak/><Run Text="https://www.youtube.com/watch?v=XXXXXXXXXXX" FontFamily="Consolas"/>
                                 <LineBreak/><Run Text="https://youtu.be/XXXXXXXXXXX" FontFamily="Consolas"/>
-                                <LineBreak/><Run Text="Los Tigres del Norte - La Puerta Negra" FontFamily="Consolas"/>
+                                <LineBreak/><Run Text="https://www.tiktok.com/@usuario/video/XXXXXXXXX" FontFamily="Consolas"/>
+                                <LineBreak/><Run Text="Tip: escribe un nombre de canción, déjate el cursor en esa línea y presiona «Buscar en YouTube»" FontSize="12"/>
                             </TextBlock>
                         </Grid>
                         <StackPanel Grid.Column="2">
+                            <Button x:Name="BtnBuscarLote" Style="{StaticResource BtnPrimary}" FontSize="13.5" Click="BtnBuscarLote_Click" Margin="0,0,0,8"
+                                    ToolTip="Busca canciones o videos en YouTube y agrégalos a la lista">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource Ico}" Text="&#xE721;"/>
+                                    <TextBlock Text="Buscar en YouTube" Margin="9,0,0,0"/>
+                                </StackPanel>
+                            </Button>
                             <Button Style="{StaticResource Btn}" Click="BtnPegar_Click" HorizontalContentAlignment="Left">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Style="{StaticResource Ico}" Text="&#xE77F;"/>
@@ -489,7 +497,7 @@
                                 Click="BtnAnalizar_Click">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Style="{StaticResource Ico}" Text="&#xE721;" FontSize="16"/>
-                                <TextBlock Text="Analizar" Margin="10,0,0,0"/>
+                                <TextBlock x:Name="TxtBtnAnalizar" Text="Analizar" Margin="10,0,0,0"/>
                             </StackPanel>
                         </Button>
                     </Grid>
@@ -501,7 +509,7 @@
                         <TextBlock x:Name="TxtIndVacio" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
                                    Foreground="{DynamicResource TextSoft}" FontSize="14.5" TextWrapping="Wrap" MaxWidth="520">
                             <Run Text="&#xE721;" FontFamily="{StaticResource Iconos}" FontSize="34"/>
-                            <LineBreak/><Run Text="Pega un enlace y presiona «Analizar» para ver las calidades disponibles"/>
+                            <LineBreak/><Run Text="Pega un enlace y presiona «Analizar» para ver las calidades disponibles, o escribe el nombre de una canción para buscarla en YouTube"/>
                         </TextBlock>
                     </Border>
 
@@ -903,7 +911,7 @@
                                 <TextBlock Foreground="{DynamicResource Accent}" FontWeight="SemiBold"><Run Text="&#xE945;" FontFamily="{StaticResource Iconos}"/> Rápido</TextBlock>
                             </Border>
                         </WrapPanel>
-                        <TextBlock Text="Versión 2.2  ·  Cyber Conexión, Zacapa  ·  Tel. 3636 5189" HorizontalAlignment="Center" FontWeight="SemiBold"/>
+                        <TextBlock Text="Versión 2.3  ·  Cyber Conexión, Zacapa  ·  Tel. 3636 5189" HorizontalAlignment="Center" FontWeight="SemiBold"/>
                         <TextBlock Text="Motor: yt-dlp y ffmpeg (software libre)" HorizontalAlignment="Center"
                                    Foreground="{DynamicResource TextSoft}" Margin="0,6,0,0"/>
                         <TextBlock Text="Descarga solo contenido que tengas derecho a guardar." HorizontalAlignment="Center"
@@ -911,6 +919,145 @@
                     </StackPanel>
                 </Border>
             </Grid>
+        </Grid>
+
+        <!-- ═══════════════════ BÚSQUEDA EN YOUTUBE (ventana encima) ═══════════════════ -->
+        <Grid x:Name="OverlayBuscar" Grid.ColumnSpan="2" Visibility="Collapsed" Background="#A6000000" Panel.ZIndex="50"
+              MouseLeftButtonDown="OverlayBuscar_MouseDown">
+            <Border Style="{StaticResource Card}" Margin="60,36" Padding="0" MaxWidth="1180">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="30" ShadowDepth="6" Opacity="0.35"/>
+                </Border.Effect>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Título -->
+                    <Grid Margin="24,20,20,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="44" Height="44" CornerRadius="12" Background="#FF0033">
+                                <TextBlock Text="&#xE768;" FontFamily="{StaticResource Iconos}" Foreground="White" FontSize="20"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="Buscar en YouTube" FontSize="21" FontWeight="Bold"/>
+                                <TextBlock x:Name="TxtBuscarModo" Foreground="{DynamicResource TextSoft}" FontSize="13.5"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <Button Style="{StaticResource BtnRound}" HorizontalAlignment="Right" VerticalAlignment="Top" Width="40" Height="40"
+                                Click="BtnCerrarBusqueda_Click" ToolTip="Cerrar (Esc)">
+                            <TextBlock Style="{StaticResource Ico}" Text="&#xE711;" FontSize="14"/>
+                        </Button>
+                    </Grid>
+
+                    <!-- Caja de búsqueda -->
+                    <Grid Grid.Row="1" Margin="24,16,24,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="TxtBuscar" Height="46" FontSize="15" Padding="42,0,12,0" KeyDown="TxtBuscar_KeyDown"/>
+                        <TextBlock Style="{StaticResource Ico}" Text="&#xE721;" Foreground="{DynamicResource TextSoft}" FontSize="17"
+                                   HorizontalAlignment="Left" Margin="14,0,0,0" IsHitTestVisible="False"/>
+                        <Button Grid.Column="1" x:Name="BtnBuscarAhora" Style="{StaticResource BtnPrimary}" Height="46" Padding="24,0" Margin="10,0,0,0"
+                                Click="BtnBuscarAhora_Click">
+                            <TextBlock Text="Buscar"/>
+                        </Button>
+                    </Grid>
+
+                    <!-- Resultados -->
+                    <Grid Grid.Row="2">
+                        <TextBlock x:Name="TxtBuscarVacio" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
+                                   Foreground="{DynamicResource TextSoft}" FontSize="14.5" Text="Escribe el nombre de una canción o artista y presiona Buscar"/>
+                        <ScrollViewer x:Name="ScrollResultados" VerticalScrollBarVisibility="Auto" Padding="16,0,16,8">
+                            <StackPanel>
+                                <ItemsControl x:Name="LstResultados">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border x:Name="tarjeta" Width="252" Margin="8" CornerRadius="12" Padding="8" Background="Transparent"
+                                                    BorderThickness="1.5" BorderBrush="Transparent" Cursor="Hand"
+                                                    MouseLeftButtonUp="Resultado_Click" ToolTip="{Binding Titulo}">
+                                                <StackPanel>
+                                                    <Grid Width="234" Height="132">
+                                                        <Border CornerRadius="9" Background="{DynamicResource Track}"/>
+                                                        <Image Source="{Binding Miniatura}" Stretch="UniformToFill" Width="234" Height="132"
+                                                               RenderOptions.BitmapScalingMode="HighQuality">
+                                                            <Image.Clip>
+                                                                <RectangleGeometry Rect="0,0,234,132" RadiusX="9" RadiusY="9"/>
+                                                            </Image.Clip>
+                                                        </Image>
+                                                        <Border Background="#CC000000" CornerRadius="4" Padding="5,1" Margin="6"
+                                                                HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                                                Visibility="{Binding HayDuracion, Converter={StaticResource BoolVis}}">
+                                                            <TextBlock Text="{Binding Duracion}" Foreground="White" FontSize="11.5" FontWeight="SemiBold"/>
+                                                        </Border>
+                                                        <Border Background="#DD16A34A" CornerRadius="9"
+                                                                Visibility="{Binding Agregado, Converter={StaticResource BoolVis}}">
+                                                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                                <TextBlock Text="&#xE73E;" FontFamily="{StaticResource Iconos}" Foreground="White" FontSize="26"
+                                                                           HorizontalAlignment="Center"/>
+                                                                <TextBlock Text="Agregado a la lista" Foreground="White" FontWeight="SemiBold" Margin="0,4,0,0"/>
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </Grid>
+                                                    <TextBlock Text="{Binding Titulo}" FontWeight="SemiBold" FontSize="13.5" TextWrapping="Wrap"
+                                                               TextTrimming="CharacterEllipsis" MaxHeight="38" Margin="2,8,2,0"/>
+                                                    <TextBlock Text="{Binding Canal}" Foreground="{DynamicResource TextSoft}" FontSize="12.5"
+                                                               TextTrimming="CharacterEllipsis" Margin="2,4,2,0"/>
+                                                    <TextBlock Text="{Binding Detalle}" Foreground="{DynamicResource TextSoft}" FontSize="12"
+                                                               TextTrimming="CharacterEllipsis" Margin="2,1,2,0"/>
+                                                    <Border Background="{DynamicResource AccentSoft}" CornerRadius="7" Padding="0,6" Margin="2,8,2,0"
+                                                            Visibility="{Binding PuedeAgregar, Converter={StaticResource BoolVis}}">
+                                                        <TextBlock HorizontalAlignment="Center" Foreground="{DynamicResource Accent}" FontWeight="SemiBold">
+                                                            <Run Text="&#xE710;" FontFamily="{StaticResource Iconos}"/><Run Text="  Agregar a la lista"/>
+                                                        </TextBlock>
+                                                    </Border>
+                                                </StackPanel>
+                                            </Border>
+                                            <DataTemplate.Triggers>
+                                                <Trigger SourceName="tarjeta" Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="tarjeta" Property="Background" Value="{DynamicResource Hover}"/>
+                                                    <Setter TargetName="tarjeta" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                                </Trigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Button x:Name="BtnCargarMas" Style="{StaticResource Btn}" HorizontalAlignment="Center" Margin="0,8,0,12"
+                                        Padding="28,11" Visibility="Collapsed" Click="BtnCargarMas_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Style="{StaticResource Ico}" Text="&#xE70D;"/>
+                                        <TextBlock x:Name="TxtCargarMas" Text="Cargar más resultados" Margin="9,0,0,0"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+
+                    <!-- Pie -->
+                    <Border Grid.Row="3" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="24,12">
+                        <Grid>
+                            <TextBlock x:Name="TxtBuscarEstado" VerticalAlignment="Center" Foreground="{DynamicResource TextSoft}"/>
+                            <Button x:Name="BtnBuscarListo" Style="{StaticResource BtnPrimary}" FontSize="14" HorizontalAlignment="Right"
+                                    Padding="22,9" Click="BtnCerrarBusqueda_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource Ico}" Text="&#xE73E;"/>
+                                    <TextBlock Text="Listo" Margin="8,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Border>
         </Grid>
     </Grid>
 </Window>

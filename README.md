@@ -11,6 +11,7 @@ Programa de Windows hecho en C# / .NET 8 / WPF, con <a href="https://github.com/
 ## Funciones
 
 - **Descarga en lote**: pega muchos enlaces (o nombres de canciones) y se descargan varios a la vez.
+- **Búsqueda en YouTube**: escribe el nombre de una canción y elige entre los resultados (portada, título, canal, duración y vistas), de 20 en 20 con «Cargar más». En el lote, cada video elegido se agrega solo a la lista de enlaces.
 - **Descarga individual**: analiza un enlace y muestra **las calidades reales del video** (4K, 1080p, 720p…) con su tamaño aproximado, para elegir exactamente cuál bajar.
 - **Audio MP3** (128 a 320 kbps) o **video MP4** (H.264 + AAC, compatible con cualquier TV, celular o PC).
 - Se guarda **conforme descarga** en carpetas separadas para música y videos, con **nombre de lote personalizado**.
@@ -51,6 +52,8 @@ Se puede compilar desde Windows o Linux (el proyecto tiene `EnableWindowsTargeti
 | `src/MainWindow.xaml` | Interfaz: menú lateral y páginas (lote, individual, completados, ajustes, acerca de) |
 | `src/MainWindow.xaml.cs` | Descarga en lote, cola, ZIP, historial, tema |
 | `src/MainWindow.Individual.cs` | Descarga individual: análisis con `yt-dlp -J` y selección de calidad |
+| `src/MainWindow.Buscar.cs` | Búsqueda en YouTube con resultados paginados (`--flat-playlist`) |
+| `src/ResultadoBusqueda.cs` | Modelo de cada resultado de búsqueda |
 | `src/Herramientas.cs` | Descarga y actualización de yt-dlp / ffmpeg |
 | `src/Config.cs` | Ajustes e historial (JSON en `%LOCALAPPDATA%\MP3Descargador`) |
 | `src/Tema.cs` | Paletas claro / oscuro |

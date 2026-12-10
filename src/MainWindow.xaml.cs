@@ -79,6 +79,7 @@ public partial class MainWindow : Window
         ActualizarIndOpciones();
 
         SourceInitialized += (_, _) => TituloOscuro(Tema.EsOscuro);
+        PreviewKeyDown += Ventana_PreviewKeyDown;
         Loaded += async (_, _) => await PrepararHerramientasAsync();
     }
 

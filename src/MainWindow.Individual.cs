@@ -32,6 +32,7 @@ public partial class MainWindow
         var vacio = TxtUrl.Text.Length == 0;
         PhUrl.Visibility = vacio ? Visibility.Visible : Visibility.Collapsed;
         BtnUrlLimpiar.Visibility = vacio ? Visibility.Collapsed : Visibility.Visible;
+        TxtBtnAnalizar.Text = vacio || EsEnlace(TxtUrl.Text.Trim()) ? "Analizar" : "Buscar";
     }
 
     private void TxtUrl_KeyDown(object sender, KeyEventArgs e)
@@ -51,6 +52,12 @@ public partial class MainWindow
     {
         var entrada = TxtUrl.Text.Trim();
         if (entrada.Length == 0 || _indTrabajando || !BtnAnalizar.IsEnabled) return;
+        if (!EsEnlace(entrada))
+        {
+            // Es un nombre de canción: mostrar resultados de YouTube para elegir
+            AbrirBusqueda(entrada, modoLote: false);
+            return;
+        }
         if (!Herramientas.HayYtDlp || !Herramientas.HayFfmpeg)
         {
             await PrepararHerramientasAsync();
@@ -62,9 +69,7 @@ public partial class MainWindow
         PanelIndVacio.Visibility = Visibility.Visible;
         MensajeInd("\uE721", "Analizando… buscando las calidades disponibles");
 
-        var esEnlace = entrada.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
-                    || entrada.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
-        var objetivo = esEnlace ? entrada : "ytsearch1:" + entrada;
+        var objetivo = entrada;
 
         try
         {
