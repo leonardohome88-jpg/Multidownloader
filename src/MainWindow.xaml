@@ -1,0 +1,916 @@
+<Window x:Class="MultiDownloaderPro.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="MultiDownloader Pro" Height="880" Width="1340" MinHeight="760" MinWidth="1180"
+        Icon="/Assets/app.ico" WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource BgApp}" Foreground="{DynamicResource Text}"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13.5"
+        Closing="Window_Closing">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="260"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ═══════════════════ MENÚ LATERAL ═══════════════════ -->
+        <Border Background="{DynamicResource BgSidebar}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
+            <Grid Margin="16,20,16,18">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Orientation="Horizontal" Margin="4,0,0,26">
+                    <Image Source="/Assets/logo.png" Width="50" Height="50" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                        <TextBlock FontSize="17.5" FontWeight="Bold">
+                            <Run Text="Multi"/><Run Text="Downloader" Foreground="{DynamicResource Accent}"/>
+                        </TextBlock>
+                        <Border Background="{DynamicResource Accent}" CornerRadius="5" Padding="7,1" HorizontalAlignment="Left" Margin="0,2,0,0">
+                            <TextBlock Text="PRO" Foreground="White" FontWeight="Bold" FontSize="11"/>
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Row="1">
+                    <RadioButton x:Name="NavLote" Style="{StaticResource Nav}" IsChecked="True" Tag="lote" Checked="Nav_Checked">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Ico}" Text="&#xE896;" FontSize="17"/>
+                            <TextBlock Text="Descarga en lote" Margin="14,0,0,0"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="NavIndividual" Style="{StaticResource Nav}" Tag="individual" Checked="Nav_Checked">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Ico}" Text="&#xE71B;" FontSize="17"/>
+                            <TextBlock Text="Descarga individual" Margin="14,0,0,0"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="NavHistorial" Style="{StaticResource Nav}" Tag="historial" Checked="Nav_Checked">
+                        <Grid>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource Ico}" Text="&#xE73E;" FontSize="17"/>
+                                <TextBlock Text="Completados" Margin="14,0,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                    </RadioButton>
+                    <RadioButton x:Name="NavAjustes" Style="{StaticResource Nav}" Tag="ajustes" Checked="Nav_Checked">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Ico}" Text="&#xE713;" FontSize="17"/>
+                            <TextBlock Text="Ajustes" Margin="14,0,0,0"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="NavAcerca" Style="{StaticResource Nav}" Tag="acerca" Checked="Nav_Checked">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Ico}" Text="&#xE946;" FontSize="17"/>
+                            <TextBlock Text="Acerca de" Margin="14,0,0,0"/>
+                        </StackPanel>
+                    </RadioButton>
+                </StackPanel>
+
+                <Image Grid.Row="2" Source="/Assets/logo.png" Width="150" VerticalAlignment="Bottom" Margin="0,0,0,18"
+                       RenderOptions.BitmapScalingMode="HighQuality" Opacity="0.95"/>
+
+                <!-- Estado de yt-dlp + actualizar (siempre visible) -->
+                <Border Grid.Row="3" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource Line}" BorderThickness="1"
+                        CornerRadius="12" Padding="12">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse x:Name="PuntoEstado" Width="9" Height="9" Fill="#F59E0B" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="TxtHerramientas" Text="Revisando herramientas…" Margin="8,0,0,0"
+                                       Foreground="{DynamicResource TextSoft}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                        <Button x:Name="BtnActualizar" Style="{StaticResource Btn}" Margin="0,10,0,0" Click="BtnActualizar_Click"
+                                HorizontalAlignment="Stretch" ToolTip="YouTube cambia seguido: si fallan las descargas, actualiza">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource Ico}" Text="&#xE72C;" FontSize="14"/>
+                                <TextBlock Text="Actualizar yt-dlp" Margin="8,0,0,0"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- ═══════════════════ CONTENIDO ═══════════════════ -->
+        <Grid Grid.Column="1" Margin="26,20,26,20">
+
+            <!-- Botón de tema (claro / oscuro) -->
+            <Button x:Name="BtnTema" Style="{StaticResource BtnRound}" Width="44" Height="44" HorizontalAlignment="Right"
+                    VerticalAlignment="Top" Panel.ZIndex="5" Click="BtnTema_Click" ToolTip="Cambiar tema claro / oscuro">
+                <TextBlock x:Name="IcoTema" Style="{StaticResource Ico}" Text="&#xE706;" FontSize="18"/>
+            </Button>
+
+            <!-- ─────────────── PÁGINA: DESCARGA EN LOTE ─────────────── -->
+            <Grid x:Name="PagLote">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Encabezado -->
+                <StackPanel Orientation="Horizontal" Margin="0,0,60,16">
+                    <Image Source="/Assets/logo.png" Width="62" Height="62" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="Descarga en lote" FontSize="28" FontWeight="Bold"/>
+                        <TextBlock Text="YouTube, Facebook, TikTok, Instagram, SoundCloud y más: agrega varios enlaces y descárgalos todos de una vez"
+                                   Foreground="{DynamicResource TextSoft}" FontSize="14.5"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Enlaces + opciones -->
+                <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,0,0,14">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="14"/>
+                            <ColumnDefinition Width="190"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid>
+                            <TextBox x:Name="TxtEnlaces" AcceptsReturn="True" TextWrapping="NoWrap" Height="128"
+                                     VerticalContentAlignment="Top" Padding="38,10,10,10" FontFamily="Consolas" FontSize="13"
+                                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextChanged="TxtEnlaces_TextChanged"
+                                     GotKeyboardFocus="TxtEnlaces_Foco" LostKeyboardFocus="TxtEnlaces_Foco"/>
+                            <TextBlock Style="{StaticResource Ico}" Text="&#xE71B;" Foreground="{DynamicResource TextSoft}" FontSize="16"
+                                       VerticalAlignment="Top" HorizontalAlignment="Left" Margin="13,12,0,0" IsHitTestVisible="False"/>
+                            <TextBlock x:Name="Placeholder" IsHitTestVisible="False" Margin="41,11,0,0" Foreground="{DynamicResource TextSoft}"
+                                       FontSize="13.5" LineHeight="21">
+                                <Run Text="Pega aquí varios enlaces o nombres de canciones (uno por línea)…" FontWeight="SemiBold"/>
+                                <LineBreak/><Run Text="https://www.youtube.com/watch?v=XXXXXXXXXXX" FontFamily="Consolas"/>
+                                <LineBreak/><Run Text="https://youtu.be/XXXXXXXXXXX" FontFamily="Consolas"/>
+                                <LineBreak/><Run Text="Los Tigres del Norte - La Puerta Negra" FontFamily="Consolas"/>
+                            </TextBlock>
+                        </Grid>
+                        <StackPanel Grid.Column="2">
+                            <Button Style="{StaticResource Btn}" Click="BtnPegar_Click" HorizontalContentAlignment="Left">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource Ico}" Text="&#xE77F;"/>
+                                    <TextBlock Text="Pegar lista" Margin="9,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource Btn}" Click="BtnTxt_Click" Margin="0,8,0,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource Ico}" Text="&#xE8E5;"/>
+                                    <TextBlock Text="Abrir lista .txt" Margin="9,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="BtnLimpiar" Style="{StaticResource Btn}" Click="BtnLimpiar_Click" Margin="0,8,0,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource Ico}" Text="&#xE74D;"/>
+                                    <TextBlock Text="Limpiar todo" Margin="9,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+
+                        <!-- Opciones -->
+                        <Grid Grid.Row="1" Grid.ColumnSpan="3" Margin="0,16,0,0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="16"/>
+                                <ColumnDefinition Width="210"/>
+                                <ColumnDefinition Width="16"/>
+                                <ColumnDefinition Width="150"/>
+                                <ColumnDefinition Width="16"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Lbl}" Text="Tipo de descarga"/>
+                                <Border Background="{DynamicResource BgInput}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="10" Padding="3">
+                                    <StackPanel Orientation="Horizontal">
+                                        <RadioButton x:Name="RbAudio" Style="{StaticResource Seg}" GroupName="tipo" Checked="Tipo_Checked">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Style="{StaticResource Ico}" Text="&#xE8D6;" FontSize="14"/>
+                                                <TextBlock Text="Audio (MP3)" Margin="8,0,0,0"/>
+                                            </StackPanel>
+                                        </RadioButton>
+                                        <RadioButton x:Name="RbVideo" Style="{StaticResource Seg}" GroupName="tipo" Checked="Tipo_Checked">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Style="{StaticResource Ico}" Text="&#xE714;" FontSize="14"/>
+                                                <TextBlock Text="Video (MP4)" Margin="8,0,0,0"/>
+                                            </StackPanel>
+                                        </RadioButton>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Style="{StaticResource Lbl}" Text="Calidad"/>
+                                <ComboBox x:Name="CmbCalidad" SelectionChanged="Opcion_Changed"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Style="{StaticResource Lbl}" Text="Simultáneas"/>
+                                <ComboBox x:Name="CmbSimultaneas" SelectionChanged="Opcion_Changed">
+                                    <ComboBoxItem Content="1 (una por una)"/>
+                                    <ComboBoxItem Content="2 a la vez"/>
+                                    <ComboBoxItem Content="3 a la vez"/>
+                                    <ComboBoxItem Content="4 a la vez"/>
+                                    <ComboBoxItem Content="5 a la vez"/>
+                                    <ComboBoxItem Content="6 a la vez"/>
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Grid.Column="6">
+                                <TextBlock Style="{StaticResource Lbl}" Text="Al terminar, guardar como"/>
+                                <ComboBox x:Name="CmbFinal" SelectionChanged="Opcion_Changed">
+                                    <ComboBoxItem Content="Carpeta (se guarda conforme descarga)"/>
+                                    <ComboBoxItem Content="Carpeta + archivo ZIP"/>
+                                    <ComboBoxItem Content="Solo archivo ZIP"/>
+                                </ComboBox>
+                            </StackPanel>
+
+                            <!-- Nombre del lote y destino -->
+                            <Grid Grid.Row="1" Grid.ColumnSpan="7" Margin="0,14,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="300"/>
+                                    <ColumnDefinition Width="16"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Lbl}" Text="Nombre del lote (carpeta)"/>
+                                    <TextBox x:Name="TxtLote" TextChanged="TxtLote_TextChanged"
+                                             ToolTip="Ponle el nombre que quieras: Música para Juan, Rancheras, Videos de la boda…"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Style="{StaticResource Lbl}" Text="Carpeta de destino"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Background="{DynamicResource BgInput}" BorderBrush="{DynamicResource Line}" BorderThickness="1"
+                                                CornerRadius="9" Height="38" Padding="10,0">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <TextBlock Style="{StaticResource Ico}" Text="&#xE8B7;" Foreground="#E8A317"/>
+                                                <TextBlock x:Name="TxtDestino" Margin="8,0,0,0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Button Grid.Column="1" x:Name="BtnCambiarCarpeta" Style="{StaticResource Btn}" Margin="8,0,0,0" Click="BtnCambiarCarpeta_Click">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Style="{StaticResource Ico}" Text="&#xE8DA;"/>
+                                                <TextBlock Text="Cambiar" Margin="8,0,0,0"/>
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Grid.Column="2" Style="{StaticResource Btn}" Margin="8,0,0,0" Click="BtnAbrirDestino_Click" ToolTip="Abrir la carpeta">
+                                            <TextBlock Style="{StaticResource Ico}" Text="&#xE838;"/>
+                                        </Button>
+                                    </Grid>
+                                </StackPanel>
+                            </Grid>
+
+                            <WrapPanel Grid.Row="2" Grid.ColumnSpan="7" Margin="0,14,0,0">
+                                <CheckBox x:Name="ChkPlaylist" Content="Si es una playlist, bajarla completa" Margin="0,0,26,0" Click="Opcion_Click"/>
+                                <CheckBox x:Name="ChkPortada" Content="Poner portada y datos (título, artista)" Margin="0,0,26,0" Click="Opcion_Click"/>
+                                <CheckBox x:Name="ChkAbrir" Content="Abrir la carpeta al terminar" Click="Opcion_Click"/>
+                            </WrapPanel>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- Lista de descargas -->
+                <Border Grid.Row="3" Style="{StaticResource Card}" Padding="0" Margin="0,0,0,14">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="18,12">
+                            <Grid>
+                                <TextBlock x:Name="TxtListaTitulo" Text="Lista de descargas (0)" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource Ico}" Text="&#xE73E;" Foreground="{DynamicResource Success}" FontSize="13"/>
+                                    <TextBlock x:Name="TxtOk" Text="0" Margin="5,0,16,0" FontWeight="SemiBold"/>
+                                    <TextBlock Style="{StaticResource Ico}" Text="&#xE783;" Foreground="{DynamicResource Danger}" FontSize="13"/>
+                                    <TextBlock x:Name="TxtMal" Text="0" Margin="5,0,16,0" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="TxtTotal" Text="" Foreground="{DynamicResource TextSoft}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <TextBlock x:Name="TxtVacio" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
+                                   Foreground="{DynamicResource TextSoft}" FontSize="14">
+                            <Run Text="&#xE896;" FontFamily="{StaticResource Iconos}" FontSize="34"/>
+                            <LineBreak/><Run Text="Aquí aparecerán tus descargas"/>
+                        </TextBlock>
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="10,4">
+                            <ItemsControl x:Name="LstCola">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="8,10">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="124"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="280"/>
+                                                    <ColumnDefinition Width="100"/>
+                                                    <ColumnDefinition Width="88"/>
+                                                </Grid.ColumnDefinitions>
+
+                                                <!-- Miniatura -->
+                                                <Grid Width="112" Height="63" HorizontalAlignment="Left">
+                                                    <Border CornerRadius="8">
+                                                        <Border.Background>
+                                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                                <GradientStop Color="#2B8CFF" Offset="0"/>
+                                                                <GradientStop Color="#7C5CFF" Offset="1"/>
+                                                            </LinearGradientBrush>
+                                                        </Border.Background>
+                                                        <TextBlock Text="&#xE8D6;" FontFamily="{StaticResource Iconos}" FontSize="22" Foreground="White"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.85"/>
+                                                    </Border>
+                                                    <Image Source="{Binding Miniatura}" Stretch="UniformToFill" Width="112" Height="63"
+                                                           RenderOptions.BitmapScalingMode="HighQuality">
+                                                        <Image.Clip>
+                                                            <RectangleGeometry Rect="0,0,112,63" RadiusX="8" RadiusY="8"/>
+                                                        </Image.Clip>
+                                                    </Image>
+                                                    <Border Background="#CC000000" CornerRadius="4" Padding="5,1" Margin="4"
+                                                            HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                                            Visibility="{Binding HayDuracion, Converter={StaticResource BoolVis}}">
+                                                        <TextBlock Text="{Binding Duracion}" Foreground="White" FontSize="11" FontWeight="SemiBold"/>
+                                                    </Border>
+                                                </Grid>
+
+                                                <!-- Título -->
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,18,0">
+                                                    <TextBlock Text="{Binding Titulo}" FontSize="14.5" FontWeight="SemiBold"
+                                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding Entrada}"/>
+                                                    <TextBlock Text="{Binding Meta}" Foreground="{DynamicResource TextSoft}" FontSize="12.5" Margin="0,4,0,0"
+                                                               TextTrimming="CharacterEllipsis"/>
+                                                </StackPanel>
+
+                                                <!-- Progreso -->
+                                                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                                    <ProgressBar Value="{Binding Progreso}" Maximum="100" Foreground="{Binding ColorEstado}"/>
+                                                    <TextBlock Text="{Binding Estado}" Foreground="{DynamicResource TextSoft}" FontSize="12" Margin="0,6,0,0"
+                                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding Estado}"/>
+                                                </StackPanel>
+
+                                                <!-- Velocidad -->
+                                                <TextBlock Grid.Column="3" Text="{Binding Velocidad}" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                                           Foreground="{DynamicResource Success}" FontWeight="SemiBold" FontSize="12.5"/>
+
+                                                <!-- Acciones -->
+                                                <StackPanel Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                    <Border Width="34" Height="34" CornerRadius="17" Background="{Binding ColorEstado}" Margin="0,0,6,0"
+                                                            Visibility="{Binding PuedeAbrir, Converter={StaticResource BoolVis}}">
+                                                        <TextBlock Text="{Binding Icono}" FontFamily="{StaticResource Iconos}" Foreground="White" FontSize="14"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    </Border>
+                                                    <Button Style="{StaticResource BtnRound}" Click="BtnAbrirItem_Click" ToolTip="Mostrar el archivo"
+                                                            Visibility="{Binding PuedeAbrir, Converter={StaticResource BoolVis}}">
+                                                        <TextBlock Style="{StaticResource Ico}" Text="&#xE838;" FontSize="14"/>
+                                                    </Button>
+                                                    <Button Style="{StaticResource BtnRound}" Click="BtnQuitarItem_Click" ToolTip="Cancelar / quitar"
+                                                            Visibility="{Binding PuedeQuitar, Converter={StaticResource BoolVis}}">
+                                                        <TextBlock Style="{StaticResource Ico}" Text="&#xE711;" FontSize="13"/>
+                                                    </Button>
+                                                    <TextBlock Text="{Binding Icono}" FontFamily="{StaticResource Iconos}" FontSize="18" Foreground="{Binding ColorEstado}"
+                                                               VerticalAlignment="Center" Margin="10,0,6,0">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Tipo}" Value="Error">
+                                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding Tipo}" Value="Cancelado">
+                                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+
+                <!-- Pie: progreso general + botones -->
+                <Border Grid.Row="4" Style="{StaticResource Card}" Padding="20,14">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
+                            <TextBlock x:Name="TxtGeneral" Text="Listo. Pega tus enlaces y presiona «Descargar todo»." FontSize="14"
+                                       TextTrimming="CharacterEllipsis"/>
+                            <ProgressBar x:Name="PrgGeneral" Maximum="100" Margin="0,8,0,0" Height="9"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,22,0" MinWidth="150">
+                            <TextBlock Text="Velocidad total" Foreground="{DynamicResource TextSoft}" FontSize="12"/>
+                            <TextBlock x:Name="TxtVelocidad" Text="—" Foreground="{DynamicResource Success}" FontWeight="SemiBold" FontSize="16"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal">
+                            <Button x:Name="BtnReintentar" Style="{StaticResource Btn}" Padding="16,12" Margin="0,0,10,0"
+                                    Visibility="Collapsed" Click="BtnReintentar_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource Ico}" Text="&#xE72C;"/>
+                                    <TextBlock Text="Reintentar fallidos" Margin="8,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="BtnCancelar" Style="{StaticResource BtnDanger}" Padding="18,12" Margin="0,0,10,0"
+                                    IsEnabled="False" Click="BtnCancelar_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource Ico}" Text="&#xE711;"/>
+                                    <TextBlock Text="Cancelar todo" Margin="9,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="BtnDescargar" Style="{StaticResource BtnPrimary}" Padding="24,12" Click="BtnDescargar_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource Ico}" Text="&#xE896;" FontSize="17"/>
+                                    <TextBlock Text="Descargar todo" Margin="10,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- ─────────────── PÁGINA: DESCARGA INDIVIDUAL ─────────────── -->
+            <Grid x:Name="PagIndividual" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Orientation="Horizontal" Margin="0,0,60,16">
+                    <Image Source="/Assets/logo.png" Width="62" Height="62" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="Descarga individual" FontSize="28" FontWeight="Bold"/>
+                        <TextBlock Text="Pega un enlace, analízalo y elige exactamente la calidad que quieres"
+                                   Foreground="{DynamicResource TextSoft}" FontSize="14.5"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Barra de enlace -->
+                <Border Grid.Row="1" Style="{StaticResource Card}" Padding="12" Margin="0,0,0,14">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid>
+                            <TextBox x:Name="TxtUrl" Height="50" FontSize="15" Padding="42,0,44,0" KeyDown="TxtUrl_KeyDown"
+                                     TextChanged="TxtUrl_TextChanged"/>
+                            <TextBlock Style="{StaticResource Ico}" Text="&#xE71B;" Foreground="{DynamicResource TextSoft}" FontSize="18"
+                                       HorizontalAlignment="Left" Margin="14,0,0,0" IsHitTestVisible="False"/>
+                            <TextBlock x:Name="PhUrl" Text="Pega aquí el enlace (YouTube, Facebook, TikTok, Instagram…) o el nombre de una canción"
+                                       Foreground="{DynamicResource TextSoft}" FontSize="15" VerticalAlignment="Center" Margin="45,0,44,0"
+                                       IsHitTestVisible="False" TextTrimming="CharacterEllipsis"/>
+                            <Button x:Name="BtnUrlLimpiar" Style="{StaticResource BtnRound}" Width="32" Height="32" BorderThickness="0"
+                                    Background="Transparent" HorizontalAlignment="Right" Margin="0,0,8,0" Click="BtnUrlLimpiar_Click"
+                                    Visibility="Collapsed" ToolTip="Borrar">
+                                <TextBlock Style="{StaticResource Ico}" Text="&#xE711;" FontSize="13"/>
+                            </Button>
+                        </Grid>
+                        <Button Grid.Column="1" x:Name="BtnAnalizar" Style="{StaticResource BtnPrimary}" Padding="26,0" Height="50" Margin="12,0,0,0"
+                                Click="BtnAnalizar_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource Ico}" Text="&#xE721;" FontSize="16"/>
+                                <TextBlock Text="Analizar" Margin="10,0,0,0"/>
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </Border>
+
+                <Grid Grid.Row="2">
+                    <!-- Estado vacío / analizando -->
+                    <Border x:Name="PanelIndVacio" Style="{StaticResource Card}">
+                        <TextBlock x:Name="TxtIndVacio" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
+                                   Foreground="{DynamicResource TextSoft}" FontSize="14.5" TextWrapping="Wrap" MaxWidth="520">
+                            <Run Text="&#xE721;" FontFamily="{StaticResource Iconos}" FontSize="34"/>
+                            <LineBreak/><Run Text="Pega un enlace y presiona «Analizar» para ver las calidades disponibles"/>
+                        </TextBlock>
+                    </Border>
+
+                    <!-- Resultado del análisis -->
+                    <ScrollViewer x:Name="PanelIndResultado" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <Border Style="{StaticResource Card}" Padding="22">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid Width="288" Height="162">
+                                        <Border CornerRadius="10">
+                                            <Border.Background>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                    <GradientStop Color="#2B8CFF" Offset="0"/>
+                                                    <GradientStop Color="#7C5CFF" Offset="1"/>
+                                                </LinearGradientBrush>
+                                            </Border.Background>
+                                            <TextBlock Text="&#xE714;" FontFamily="{StaticResource Iconos}" FontSize="34" Foreground="White"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.85"/>
+                                        </Border>
+                                        <Image x:Name="ImgInd" Stretch="UniformToFill" Width="288" Height="162" RenderOptions.BitmapScalingMode="HighQuality">
+                                            <Image.Clip>
+                                                <RectangleGeometry Rect="0,0,288,162" RadiusX="10" RadiusY="10"/>
+                                            </Image.Clip>
+                                        </Image>
+                                        <Border x:Name="BadgeIndDur" Background="#CC000000" CornerRadius="5" Padding="7,2" Margin="8"
+                                                HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                                            <TextBlock x:Name="TxtIndDur" Foreground="White" FontWeight="SemiBold" FontSize="12.5"/>
+                                        </Border>
+                                    </Grid>
+                                    <StackPanel Grid.Column="1" Margin="22,4,0,0">
+                                        <Border x:Name="BadgeIndSitio" Background="{DynamicResource AccentSoft}" CornerRadius="6" Padding="9,3"
+                                                HorizontalAlignment="Left" Margin="0,0,0,10">
+                                            <TextBlock x:Name="TxtIndSitio" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" FontSize="12"/>
+                                        </Border>
+                                        <TextBlock x:Name="TxtIndTitulo" FontSize="21" FontWeight="Bold" TextWrapping="Wrap" MaxHeight="60"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock x:Name="TxtIndCanal" Foreground="{DynamicResource TextSoft}" FontSize="14" Margin="0,8,0,0"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- Opciones video / audio -->
+                                <Grid Margin="0,22,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="16"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border x:Name="CajaIndVideo" BorderBrush="{DynamicResource Line}" BorderThickness="1.5" CornerRadius="12" Padding="18"
+                                            Background="Transparent" MouseLeftButtonDown="CajaIndVideo_Click" Cursor="Hand">
+                                        <StackPanel>
+                                            <RadioButton x:Name="RbIndVideo" Style="{StaticResource Radio}" GroupName="ind" IsChecked="True" Checked="RbInd_Checked">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Style="{StaticResource Ico}" Text="&#xE714;" FontSize="17"/>
+                                                    <TextBlock Text="Descargar video" Margin="10,0,0,0"/>
+                                                </StackPanel>
+                                            </RadioButton>
+                                            <Grid Margin="0,16,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="80"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto"/>
+                                                    <RowDefinition Height="10"/>
+                                                    <RowDefinition Height="Auto"/>
+                                                </Grid.RowDefinitions>
+                                                <TextBlock Text="Calidad:" VerticalAlignment="Center" Foreground="{DynamicResource TextSoft}"/>
+                                                <ComboBox x:Name="CmbIndVideo" Grid.Column="1"/>
+                                                <TextBlock Grid.Row="2" Text="Formato:" VerticalAlignment="Center" Foreground="{DynamicResource TextSoft}"/>
+                                                <Border Grid.Row="2" Grid.Column="1" Background="{DynamicResource BgInput}" BorderBrush="{DynamicResource Line}"
+                                                        BorderThickness="1" CornerRadius="9" Height="38" Padding="12,0">
+                                                    <TextBlock Text="MP4" VerticalAlignment="Center"/>
+                                                </Border>
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border x:Name="CajaIndAudio" Grid.Column="2" BorderBrush="{DynamicResource Line}" BorderThickness="1.5" CornerRadius="12"
+                                            Padding="18" Background="Transparent" MouseLeftButtonDown="CajaIndAudio_Click" Cursor="Hand">
+                                        <StackPanel>
+                                            <RadioButton x:Name="RbIndAudio" Style="{StaticResource Radio}" GroupName="ind" Checked="RbInd_Checked">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Style="{StaticResource Ico}" Text="&#xE8D6;" FontSize="17"/>
+                                                    <TextBlock Text="Descargar audio (MP3)" Margin="10,0,0,0"/>
+                                                </StackPanel>
+                                            </RadioButton>
+                                            <Grid Margin="0,16,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="80"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto"/>
+                                                    <RowDefinition Height="10"/>
+                                                    <RowDefinition Height="Auto"/>
+                                                </Grid.RowDefinitions>
+                                                <TextBlock Text="Calidad:" VerticalAlignment="Center" Foreground="{DynamicResource TextSoft}"/>
+                                                <ComboBox x:Name="CmbIndAudio" Grid.Column="1"/>
+                                                <TextBlock Grid.Row="2" Text="Formato:" VerticalAlignment="Center" Foreground="{DynamicResource TextSoft}"/>
+                                                <Border Grid.Row="2" Grid.Column="1" Background="{DynamicResource BgInput}" BorderBrush="{DynamicResource Line}"
+                                                        BorderThickness="1" CornerRadius="9" Height="38" Padding="12,0">
+                                                    <TextBlock Text="MP3" VerticalAlignment="Center"/>
+                                                </Border>
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+
+                                <!-- Destino -->
+                                <Grid Margin="0,18,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Guardar en:" VerticalAlignment="Center" Foreground="{DynamicResource TextSoft}" Margin="0,0,10,0"/>
+                                    <Border Grid.Column="1" Background="{DynamicResource BgInput}" BorderBrush="{DynamicResource Line}" BorderThickness="1"
+                                            CornerRadius="9" Height="38" Padding="10,0">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Style="{StaticResource Ico}" Text="&#xE8B7;" Foreground="#E8A317"/>
+                                            <TextBlock x:Name="TxtIndDestino" Margin="8,0,0,0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Button Grid.Column="2" Style="{StaticResource Btn}" Margin="8,0,0,0" Click="BtnIndCambiar_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Style="{StaticResource Ico}" Text="&#xE8DA;"/>
+                                            <TextBlock Text="Cambiar" Margin="8,0,0,0"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Grid.Column="3" Style="{StaticResource Btn}" Margin="8,0,0,0" Click="BtnIndAbrirDestino_Click" ToolTip="Abrir la carpeta">
+                                        <TextBlock Style="{StaticResource Ico}" Text="&#xE838;"/>
+                                    </Button>
+                                </Grid>
+                                <CheckBox x:Name="ChkIndPortada" Content="Poner portada y datos (título, artista)" IsChecked="True" Margin="0,14,0,0"/>
+
+                                <!-- Botón principal -->
+                                <Button x:Name="BtnIndDescargar" Style="{StaticResource BtnPrimary}" FontSize="17" Height="54" Width="440"
+                                        HorizontalAlignment="Center" Margin="0,22,0,0" Click="BtnIndDescargar_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Style="{StaticResource Ico}" Text="&#xE896;" FontSize="19"/>
+                                        <TextBlock Text="Descargar ahora" Margin="12,0,0,0"/>
+                                    </StackPanel>
+                                </Button>
+
+                                <!-- Progreso -->
+                                <Border x:Name="PanelIndProgreso" Visibility="Collapsed" Margin="0,20,0,0" Background="{DynamicResource BgInput}"
+                                        BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="12" Padding="16,14">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <ProgressBar Value="{Binding Progreso}" Maximum="100" Foreground="{Binding ColorEstado}" Height="10"/>
+                                            <TextBlock Text="{Binding Estado}" Foreground="{DynamicResource TextSoft}" Margin="0,8,0,0"
+                                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding Estado}"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{Binding Velocidad}" Foreground="{DynamicResource Success}" FontWeight="SemiBold"
+                                                   VerticalAlignment="Center" Margin="18,0,12,0" MinWidth="90" TextAlignment="Right"/>
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button Style="{StaticResource Btn}" Click="BtnIndAbrirArchivo_Click"
+                                                    Visibility="{Binding PuedeAbrir, Converter={StaticResource BoolVis}}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Style="{StaticResource Ico}" Text="&#xE838;"/>
+                                                    <TextBlock Text="Mostrar archivo" Margin="8,0,0,0"/>
+                                                </StackPanel>
+                                            </Button>
+                                            <Button Style="{StaticResource BtnDanger}" FontSize="13.5" Click="BtnIndCancelar_Click"
+                                                    Visibility="{Binding PuedeQuitar, Converter={StaticResource BoolVis}}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Style="{StaticResource Ico}" Text="&#xE711;"/>
+                                                    <TextBlock Text="Cancelar" Margin="8,0,0,0"/>
+                                                </StackPanel>
+                                            </Button>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                    </ScrollViewer>
+                </Grid>
+            </Grid>
+
+            <!-- ─────────────── PÁGINA: COMPLETADOS (HISTORIAL) ─────────────── -->
+            <Grid x:Name="PagHistorial" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Grid Margin="0,0,60,18">
+                    <StackPanel>
+                        <TextBlock Text="Completados" FontSize="28" FontWeight="Bold"/>
+                        <TextBlock Text="Tus lotes descargados. Abre la carpeta o el ZIP de cada uno."
+                                   Foreground="{DynamicResource TextSoft}" FontSize="14.5"/>
+                    </StackPanel>
+                    <Button Style="{StaticResource Btn}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="BtnBorrarHistorial_Click"
+                            ToolTip="Solo borra la lista, no borra tus archivos">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Ico}" Text="&#xE74D;"/>
+                            <TextBlock Text="Limpiar lista" Margin="8,0,0,0"/>
+                        </StackPanel>
+                    </Button>
+                </Grid>
+                <Border Grid.Row="1" Style="{StaticResource Card}" Padding="0">
+                    <Grid>
+                        <TextBlock x:Name="TxtHistVacio" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
+                                   Foreground="{DynamicResource TextSoft}" FontSize="14">
+                            <Run Text="&#xE73E;" FontFamily="{StaticResource Iconos}" FontSize="34"/>
+                            <LineBreak/><Run Text="Todavía no hay lotes terminados"/>
+                        </TextBlock>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="10,4">
+                            <ItemsControl x:Name="LstHistorial">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="10,14">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Border Width="46" Height="46" CornerRadius="12" Background="{DynamicResource AccentSoft}">
+                                                    <TextBlock Text="{Binding Icono}" FontFamily="{StaticResource Iconos}" FontSize="20"
+                                                               Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <StackPanel Grid.Column="1" Margin="14,0,14,0" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Nombre}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding Resumen}" Foreground="{DynamicResource TextSoft}" FontSize="12.5" Margin="0,3,0,0"/>
+                                                    <TextBlock Text="{Binding Ubicacion}" Foreground="{DynamicResource TextSoft}" FontSize="12" Margin="0,2,0,0"
+                                                               TextTrimming="CharacterEllipsis"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Button Style="{StaticResource Btn}" Click="BtnHistCarpeta_Click" Margin="0,0,8,0"
+                                                            Visibility="{Binding HayCarpeta, Converter={StaticResource BoolVis}}">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Style="{StaticResource Ico}" Text="&#xE838;"/>
+                                                            <TextBlock Text="Abrir carpeta" Margin="8,0,0,0"/>
+                                                        </StackPanel>
+                                                    </Button>
+                                                    <Button Style="{StaticResource Btn}" Click="BtnHistZip_Click"
+                                                            Visibility="{Binding HayZip, Converter={StaticResource BoolVis}}">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Style="{StaticResource Ico}" Text="&#xE7B8;"/>
+                                                            <TextBlock Text="Ver ZIP" Margin="8,0,0,0"/>
+                                                        </StackPanel>
+                                                    </Button>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- ─────────────── PÁGINA: AJUSTES ─────────────── -->
+            <ScrollViewer x:Name="PagAjustes" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="0,0,0,10" MaxWidth="900" HorizontalAlignment="Left">
+                    <StackPanel Margin="0,0,60,18">
+                        <TextBlock Text="Ajustes" FontSize="28" FontWeight="Bold"/>
+                        <TextBlock Text="Carpetas donde se guardan tus descargas y herramientas del programa"
+                                   Foreground="{DynamicResource TextSoft}" FontSize="14.5"/>
+                    </StackPanel>
+
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="Carpetas de destino" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                            <TextBlock Text="Cada lote se guarda en su propia subcarpeta dentro de estas carpetas. Música y videos van separados."
+                                       Foreground="{DynamicResource TextSoft}" TextWrapping="Wrap" Margin="0,0,0,14"/>
+
+                            <TextBlock Style="{StaticResource Lbl}" Text="Música (MP3)"/>
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="TxtCfgMp3" IsReadOnly="True"/>
+                                <Button Grid.Column="1" Style="{StaticResource Btn}" Margin="8,0,0,0" Click="BtnCfgMp3_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Style="{StaticResource Ico}" Text="&#xE8DA;"/>
+                                        <TextBlock Text="Cambiar" Margin="8,0,0,0"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Grid.Column="2" Style="{StaticResource Btn}" Margin="8,0,0,0" Click="BtnAbrirMp3_Click" ToolTip="Abrir">
+                                    <TextBlock Style="{StaticResource Ico}" Text="&#xE838;"/>
+                                </Button>
+                            </Grid>
+
+                            <TextBlock Style="{StaticResource Lbl}" Text="Videos (MP4)"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="TxtCfgVideo" IsReadOnly="True"/>
+                                <Button Grid.Column="1" Style="{StaticResource Btn}" Margin="8,0,0,0" Click="BtnCfgVideo_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Style="{StaticResource Ico}" Text="&#xE8DA;"/>
+                                        <TextBlock Text="Cambiar" Margin="8,0,0,0"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Grid.Column="2" Style="{StaticResource Btn}" Margin="8,0,0,0" Click="BtnAbrirVideo_Click" ToolTip="Abrir">
+                                    <TextBlock Style="{StaticResource Ico}" Text="&#xE838;"/>
+                                </Button>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="Apariencia" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                            <TextBlock Style="{StaticResource Lbl}" Text="Tema"/>
+                            <ComboBox x:Name="CmbTema" Width="260" HorizontalAlignment="Left" SelectionChanged="CmbTema_SelectionChanged">
+                                <ComboBoxItem Content="Igual que Windows (automático)"/>
+                                <ComboBoxItem Content="Claro"/>
+                                <ComboBoxItem Content="Oscuro"/>
+                            </ComboBox>
+                            <TextBlock Text="Con «Igual que Windows» el programa cambia solo cuando cambias el tema de Windows."
+                                       Foreground="{DynamicResource TextSoft}" FontSize="12" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="Facebook, Instagram y videos que piden iniciar sesión" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                            <TextBlock Foreground="{DynamicResource TextSoft}" TextWrapping="Wrap" Margin="0,0,0,12"
+                                       Text="Algunos videos (sobre todo de Instagram, o de Facebook en grupos y perfiles) solo se pueden bajar si hay una cuenta abierta. Elige el navegador donde tienes la sesión iniciada y el programa la usará. Recomendado: Firefox (en Chrome/Edge a veces Windows bloquea el acceso; ciérralos antes de descargar)."/>
+                            <TextBlock Style="{StaticResource Lbl}" Text="Usar la sesión de este navegador"/>
+                            <ComboBox x:Name="CmbNavegador" Width="260" HorizontalAlignment="Left" SelectionChanged="CmbNavegador_SelectionChanged">
+                                <ComboBoxItem Content="Ninguno (normal)"/>
+                                <ComboBoxItem Content="Firefox (recomendado)"/>
+                                <ComboBoxItem Content="Google Chrome"/>
+                                <ComboBoxItem Content="Microsoft Edge"/>
+                                <ComboBoxItem Content="Brave"/>
+                                <ComboBoxItem Content="Opera"/>
+                            </ComboBox>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Motor de descarga (yt-dlp + ffmpeg)" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                            <TextBlock Foreground="{DynamicResource TextSoft}" TextWrapping="Wrap" Margin="0,0,0,12"
+                                       Text="YouTube y otras páginas cambian seguido. Si muchas descargas empiezan a fallar, actualiza yt-dlp: casi siempre lo arregla."/>
+                            <TextBlock x:Name="TxtCfgVersion" Text="yt-dlp: —" Margin="0,0,0,12" FontWeight="SemiBold"/>
+                            <WrapPanel>
+                                <Button Style="{StaticResource BtnPrimary}" FontSize="13.5" Click="BtnActualizar_Click" Margin="0,0,10,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Style="{StaticResource Ico}" Text="&#xE72C;"/>
+                                        <TextBlock Text="Actualizar yt-dlp" Margin="8,0,0,0"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource Btn}" Click="BtnAbrirHerramientas_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Style="{StaticResource Ico}" Text="&#xE838;"/>
+                                        <TextBlock Text="Abrir carpeta de herramientas" Margin="8,0,0,0"/>
+                                    </StackPanel>
+                                </Button>
+                            </WrapPanel>
+                            <TextBlock Style="{StaticResource Lbl}" Text="Registro" Margin="0,16,0,6"/>
+                            <TextBox x:Name="TxtLog" IsReadOnly="True" Height="190" TextWrapping="Wrap" VerticalContentAlignment="Top"
+                                     VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="11.5" Padding="8"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ─────────────── PÁGINA: ACERCA DE ─────────────── -->
+            <Grid x:Name="PagAcerca" Visibility="Collapsed">
+                <Border Style="{StaticResource Card}" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="50,40" MaxWidth="640">
+                    <StackPanel HorizontalAlignment="Center">
+                        <Image Source="/Assets/logo.png" Width="210" RenderOptions.BitmapScalingMode="HighQuality"/>
+                        <TextBlock HorizontalAlignment="Center" FontSize="34" FontWeight="Bold" Margin="0,14,0,0">
+                            <Run Text="Multi"/><Run Text="Downloader " Foreground="{DynamicResource Accent}"/><Run Text="Pro"/>
+                        </TextBlock>
+                        <TextBlock Text="Descarga videos y música desde múltiples plataformas" HorizontalAlignment="Center"
+                                   Foreground="{DynamicResource TextSoft}" FontSize="15" Margin="0,4,0,18"/>
+                        <WrapPanel HorizontalAlignment="Center" Margin="0,0,0,20">
+                            <Border Background="{DynamicResource AccentSoft}" CornerRadius="16" Padding="14,6" Margin="4">
+                                <TextBlock Foreground="{DynamicResource Accent}" FontWeight="SemiBold"><Run Text="&#xE714;" FontFamily="{StaticResource Iconos}"/> Videos</TextBlock>
+                            </Border>
+                            <Border Background="{DynamicResource AccentSoft}" CornerRadius="16" Padding="14,6" Margin="4">
+                                <TextBlock Foreground="{DynamicResource Accent}" FontWeight="SemiBold"><Run Text="&#xE8D6;" FontFamily="{StaticResource Iconos}"/> MP3</TextBlock>
+                            </Border>
+                            <Border Background="{DynamicResource AccentSoft}" CornerRadius="16" Padding="14,6" Margin="4">
+                                <TextBlock Foreground="{DynamicResource Accent}" FontWeight="SemiBold"><Run Text="&#xE8F1;" FontFamily="{StaticResource Iconos}"/> Lotes</TextBlock>
+                            </Border>
+                            <Border Background="{DynamicResource AccentSoft}" CornerRadius="16" Padding="14,6" Margin="4">
+                                <TextBlock Foreground="{DynamicResource Accent}" FontWeight="SemiBold"><Run Text="&#xE945;" FontFamily="{StaticResource Iconos}"/> Rápido</TextBlock>
+                            </Border>
+                        </WrapPanel>
+                        <TextBlock Text="Versión 2.2  ·  Cyber Conexión, Zacapa  ·  Tel. 3636 5189" HorizontalAlignment="Center" FontWeight="SemiBold"/>
+                        <TextBlock Text="Motor: yt-dlp y ffmpeg (software libre)" HorizontalAlignment="Center"
+                                   Foreground="{DynamicResource TextSoft}" Margin="0,6,0,0"/>
+                        <TextBlock Text="Descarga solo contenido que tengas derecho a guardar." HorizontalAlignment="Center"
+                                   Foreground="{DynamicResource TextSoft}" FontSize="12" Margin="0,14,0,0"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>

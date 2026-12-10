@@ -1,0 +1,11 @@
+bin/
+obj/
+publicar/
+out*/
+*.user
+*.suo
+.vs/
+*.exe
+yt-dlp*
+ffmpeg*
+ffprobe*
