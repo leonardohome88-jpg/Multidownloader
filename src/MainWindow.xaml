@@ -81,6 +81,12 @@
                             <TextBlock x:Name="TxtHerramientas" Text="Revisando herramientas…" Margin="8,0,0,0"
                                        Foreground="{DynamicResource TextSoft}" FontSize="12" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0" Cursor="Hand" MouseLeftButtonUp="SesionLateral_Click"
+                                    ToolTip="Cuenta de YouTube dentro del programa">
+                            <Ellipse x:Name="PuntoSesionLateral" Width="9" Height="9" Fill="#8A96AD" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="TxtSesionLateral" Text="YouTube: sin sesión" Margin="8,0,0,0"
+                                       Foreground="{DynamicResource TextSoft}" FontSize="12"/>
+                        </StackPanel>
                         <Button x:Name="BtnActualizar" Style="{StaticResource Btn}" Margin="0,10,0,0" Click="BtnActualizar_Click"
                                 HorizontalAlignment="Stretch" ToolTip="YouTube cambia seguido: si fallan las descargas, actualiza">
                             <StackPanel Orientation="Horizontal">
@@ -843,6 +849,42 @@
                     </Border>
 
                     <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="52" Height="52" CornerRadius="14" Background="#FF0033" VerticalAlignment="Top">
+                                <TextBlock Text="&#xE768;" FontFamily="{StaticResource Iconos}" Foreground="White" FontSize="22"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="16,0,0,0">
+                                <TextBlock Text="Cuenta de YouTube (recomendado)" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                <TextBlock Foreground="{DynamicResource TextSoft}" TextWrapping="Wrap" Margin="0,0,0,10"
+                                           Text="Inicia sesión una sola vez dentro del programa. Así YouTube no pide «confirmar que no eres un robot», y el programa renueva la sesión solo antes de cada descarga. Funciona aunque no tengas Firefox."/>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                    <Ellipse x:Name="PuntoSesion" Width="10" Height="10" Fill="#8A96AD" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="TxtSesionEstado" Text="Sin sesión" Margin="8,0,0,0" FontWeight="SemiBold"/>
+                                </StackPanel>
+                                <WrapPanel>
+                                    <Button x:Name="BtnSesionEntrar" Style="{StaticResource BtnPrimary}" FontSize="13.5" Margin="0,0,10,0" Click="BtnSesionEntrar_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Style="{StaticResource Ico}" Text="&#xE77B;"/>
+                                            <TextBlock x:Name="TxtBtnSesion" Text="Iniciar sesión en YouTube" Margin="8,0,0,0"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="BtnSesionSalir" Style="{StaticResource Btn}" Click="BtnSesionSalir_Click" Visibility="Collapsed">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Style="{StaticResource Ico}" Text="&#xF3B1;"/>
+                                            <TextBlock Text="Cerrar sesión" Margin="8,0,0,0"/>
+                                        </StackPanel>
+                                    </Button>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,14">
                         <StackPanel>
                             <TextBlock Text="Facebook, Instagram y videos que piden iniciar sesión" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,4"/>
                             <TextBlock Foreground="{DynamicResource TextSoft}" TextWrapping="Wrap" Margin="0,0,0,12"
@@ -856,6 +898,7 @@
                                 <ComboBoxItem Content="Brave"/>
                                 <ComboBoxItem Content="Opera"/>
                                 <ComboBoxItem Content="Archivo cookies.txt…"/>
+                                <ComboBoxItem Content="Cuenta de YouTube dentro del programa"/>
                             </ComboBox>
                             <TextBlock x:Name="TxtCookiesArchivo" Foreground="{DynamicResource TextSoft}" FontSize="12" Margin="0,6,0,0"
                                        TextWrapping="Wrap" Visibility="Collapsed"/>
@@ -914,7 +957,7 @@
                                 <TextBlock Foreground="{DynamicResource Accent}" FontWeight="SemiBold"><Run Text="&#xE945;" FontFamily="{StaticResource Iconos}"/> Rápido</TextBlock>
                             </Border>
                         </WrapPanel>
-                        <TextBlock Text="Versión 2.4  ·  Cyber Conexión, Zacapa  ·  Tel. 3636 5189" HorizontalAlignment="Center" FontWeight="SemiBold"/>
+                        <TextBlock Text="Versión 2.5  ·  Cyber Conexión, Zacapa  ·  Tel. 3636 5189" HorizontalAlignment="Center" FontWeight="SemiBold"/>
                         <TextBlock Text="Motor: yt-dlp y ffmpeg (software libre)" HorizontalAlignment="Center"
                                    Foreground="{DynamicResource TextSoft}" Margin="0,6,0,0"/>
                         <TextBlock Text="Descarga solo contenido que tengas derecho a guardar." HorizontalAlignment="Center"

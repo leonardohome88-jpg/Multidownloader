@@ -70,6 +70,7 @@ public partial class MainWindow
         MensajeInd("\uE721", "Analizando… buscando las calidades disponibles");
 
         var objetivo = entrada;
+        await PrepararSesionAsync();
 
         try
         {
@@ -349,6 +350,7 @@ public partial class MainWindow
         RbIndVideo.IsEnabled = RbIndAudio.IsEnabled = CmbIndVideo.IsEnabled = CmbIndAudio.IsEnabled = false;
         Log($"── Individual: {_indTitulo} ({meta}) → {carpeta}");
 
+        await PrepararSesionAsync();
         var temp = Path.Combine(Path.GetTempPath(), "MultiDownloaderPro", "ind_" + Guid.NewGuid().ToString("N")[..8]);
         var el = _ind;
         try

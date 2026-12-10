@@ -18,7 +18,8 @@ Programa de Windows hecho en C# / .NET 8 / WPF, con <a href="https://github.com/
 - Opción de crear un **ZIP** al terminar (carpeta, carpeta + ZIP o solo ZIP).
 - Portada y datos (título, artista) incrustados en cada archivo.
 - YouTube, Facebook, TikTok, Instagram, SoundCloud, X, Vimeo y [más de mil sitios](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md).
-- Usa la sesión de tu navegador para videos que piden iniciar sesión (recomendado Firefox).
+- **Sesión de YouTube dentro del programa** (navegador interno WebView2): inicias sesión una vez y el programa renueva las cookies solo antes de cada descarga, para evitar el bloqueo «confirma que no eres un robot».
+- También puede usar la sesión de Firefox o un archivo `cookies.txt` (Chrome, Brave y Edge cifran sus cookies y no se pueden leer desde otro programa).
 - Reintentar fallidos, historial de lotes completados, cancelación por elemento.
 - Tema **claro, oscuro o igual que Windows**.
 - Botón para **actualizar yt-dlp** en un clic (YouTube cambia seguido).
@@ -37,9 +38,10 @@ Programa de Windows hecho en C# / .NET 8 / WPF, con <a href="https://github.com/
 
 YouTube bloquea por un rato una conexión que descarga muchos videos seguidos. Para arreglarlo:
 
-1. Abre YouTube en **Firefox** con tu cuenta iniciada.
-2. En **Ajustes → Usar la sesión de este navegador** elige Firefox (o carga un archivo `cookies.txt`).
-3. Baja las descargas simultáneas a 1 o 2.
+1. **Ajustes → Cuenta de YouTube → Iniciar sesión en YouTube** e inicia sesión con tu cuenta de Google (una sola vez).
+2. Baja las descargas simultáneas a 1 o 2.
+
+Alternativas: sesión de Firefox o archivo `cookies.txt` (extensión «Get cookies.txt LOCALLY»).
 
 También se quita solo esperando 1–2 horas o reiniciando el módem.
 
@@ -65,6 +67,8 @@ Se puede compilar desde Windows o Linux (el proyecto tiene `EnableWindowsTargeti
 | `src/MainWindow.Individual.cs` | Descarga individual: análisis con `yt-dlp -J` y selección de calidad |
 | `src/MainWindow.Buscar.cs` | Búsqueda en YouTube con resultados paginados (`--flat-playlist`) |
 | `src/ResultadoBusqueda.cs` | Modelo de cada resultado de búsqueda |
+| `src/SesionYouTube.cs` | Navegador interno (WebView2): sesión de YouTube y exportación automática de cookies |
+| `src/VentanaSesion.xaml` | Ventana para iniciar sesión en YouTube |
 | `src/Herramientas.cs` | Descarga y actualización de yt-dlp / ffmpeg |
 | `src/Config.cs` | Ajustes e historial (JSON en `%LOCALAPPDATA%\MP3Descargador`) |
 | `src/Tema.cs` | Paletas claro / oscuro |

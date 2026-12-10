@@ -61,7 +61,7 @@ public partial class MainWindow : Window
         ChkPortada.IsChecked = _cfg.Portada;
         ChkAbrir.IsChecked = _cfg.AbrirAlTerminar;
         CmbTema.SelectedIndex = _cfg.ModoTemaEfectivo;
-        CmbNavegador.SelectedIndex = Math.Clamp(_cfg.Navegador, 0, 6);
+        CmbNavegador.SelectedIndex = Math.Clamp(_cfg.Navegador, 0, 7);
         MostrarCookiesArchivo();
         ActualizarBotonTema();
         Microsoft.Win32.SystemEvents.UserPreferenceChanged += SistemaCambioTema;
@@ -79,9 +79,17 @@ public partial class MainWindow : Window
         ActualizarDestino();
         ActualizarIndOpciones();
 
-        SourceInitialized += (_, _) => TituloOscuro(Tema.EsOscuro);
+        SourceInitialized += (_, _) =>
+        {
+            TituloOscuro(Tema.EsOscuro);
+            SesionYouTube.Configurar(new WindowInteropHelper(this).Handle);
+        };
         PreviewKeyDown += Ventana_PreviewKeyDown;
-        Loaded += async (_, _) => await PrepararHerramientasAsync();
+        Loaded += async (_, _) =>
+        {
+            await PrepararHerramientasAsync();
+            await RevisarSesionAsync();
+        };
     }
 
     // ═════════════════════════ Navegación y tema ═════════════════════════
@@ -170,11 +178,20 @@ public partial class MainWindow : Window
             if (dlg.ShowDialog(this) != true)
             {
                 _listo = false;
-                CmbNavegador.SelectedIndex = Math.Clamp(_cfg.Navegador, 0, 6) == 6 && File.Exists(_cfg.CookiesArchivo) ? 6 : _cfg.Navegador == 6 ? 0 : _cfg.Navegador;
+                CmbNavegador.SelectedIndex = _cfg.Navegador == 6 && !File.Exists(_cfg.CookiesArchivo) ? 0 : _cfg.Navegador;
                 _listo = true;
                 return;
             }
             _cfg.CookiesArchivo = dlg.FileName;
+        }
+        if (CmbNavegador.SelectedIndex == 7 && !File.Exists(SesionYouTube.ArchivoCookies))
+        {
+            // Todavía no ha iniciado sesión: abrir la ventana
+            _listo = false;
+            CmbNavegador.SelectedIndex = _cfg.Navegador;
+            _listo = true;
+            _ = AbrirVentanaSesionAsync();
+            return;
         }
         _cfg.Navegador = CmbNavegador.SelectedIndex;
         _cfg.Guardar();
@@ -550,6 +567,8 @@ public partial class MainWindow : Window
 
         _ultimoLote = nombreLote;
         _ultimoEsVideo = esVideo;
+        TxtGeneral.Text = "Preparando…";
+        await PrepararSesionAsync();
         _cts = new CancellationTokenSource();
         var ct = _cts.Token;
         BloquearUI(true);
@@ -929,7 +948,9 @@ public partial class MainWindow : Window
         var a = new List<string>();
         // Deno resuelve los "retos" de JavaScript de YouTube
         if (Herramientas.HayDeno) a.AddRange(new[] { "--js-runtimes", "deno:" + Herramientas.RutaDeno });
-        if (_cfg.Navegador == 6 && File.Exists(_cfg.CookiesArchivo))
+        if (_cfg.Navegador == 7 && File.Exists(SesionYouTube.ArchivoCookies))
+            a.AddRange(new[] { "--cookies", SesionYouTube.ArchivoCookies });
+        else if (_cfg.Navegador == 6 && File.Exists(_cfg.CookiesArchivo))
             a.AddRange(new[] { "--cookies", _cfg.CookiesArchivo! });
         else
         {
@@ -951,22 +972,100 @@ public partial class MainWindow : Window
     {
         if (_avisoBloqueoMostrado) return;
         _avisoBloqueoMostrado = true;
-        var conSesion = _cfg.Navegador != 0;
+        var conSesion = _cfg.Navegador == 7 && File.Exists(SesionYouTube.ArchivoCookies);
         var r = MessageBox.Show(this,
             "YouTube bloqueó por un rato las descargas desde tu internet (pide «confirmar que no eres un robot»).\n" +
             "Pasa cuando se bajan muchos videos seguidos desde la misma conexión.\n\n" +
-            "Cómo arreglarlo:\n" +
-            "  1. Abre YouTube en Firefox con tu cuenta de Google iniciada.\n" +
-            "  2. En Ajustes → «Usar la sesión de este navegador» elige Firefox.\n" +
-            "  3. Baja las descargas simultáneas a 1 o 2.\n\n" +
-            "También se quita solo si esperas 1 o 2 horas, o si reinicias el módem (cambia tu IP).\n\n" +
-            (conSesion ? "Ya tienes una sesión configurada: revisa que en ese navegador estés con la cuenta abierta en YouTube.\n\n" : "") +
-            "¿Abrir Ajustes ahora?",
+            (conSesion
+                ? "Ya tienes la sesión de YouTube iniciada en el programa. Prueba bajar las descargas simultáneas a 1 o 2, " +
+                  "o vuelve a iniciar sesión (Ajustes → Cuenta de YouTube).\n\n¿Abrir la ventana de inicio de sesión?"
+                : "La solución: inicia sesión en YouTube DENTRO del programa (una sola vez). " +
+                  "El programa mantiene la sesión al día solo.\n\n¿Iniciar sesión ahora?"),
             "YouTube pidió verificación", MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (r == MessageBoxResult.Yes)
         {
             CerrarBusqueda();
-            NavAjustes.IsChecked = true;
+            _ = AbrirVentanaSesionAsync();
+        }
+    }
+
+    // ═════════════════════════ Sesión de YouTube dentro del programa ═════════════════════════
+
+    private void BtnSesionEntrar_Click(object sender, RoutedEventArgs e) => _ = AbrirVentanaSesionAsync();
+
+    private void SesionLateral_Click(object sender, System.Windows.Input.MouseButtonEventArgs e) => NavAjustes.IsChecked = true;
+
+    private async Task AbrirVentanaSesionAsync()
+    {
+        if (!SesionYouTube.HayWebView2)
+        {
+            MessageBox.Show(this,
+                "Falta «Microsoft Edge WebView2 Runtime» en esta PC (normalmente ya viene con Windows 10/11).\n\n" +
+                "Descárgalo gratis desde la página de Microsoft buscando «WebView2 Runtime» e instálalo.",
+                "MultiDownloader Pro", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        var v = new VentanaSesion { Owner = this };
+        v.ShowDialog();
+        if (v.SesionIniciada)
+        {
+            TxtSesionEstado.Text = "Guardando la sesión…";
+            if (await SesionYouTube.ExportarAsync(forzarRefresco: true))
+            {
+                _cfg.Navegador = 7;
+                _cfg.Guardar();
+                _listo = false;
+                CmbNavegador.SelectedIndex = 7;
+                _listo = true;
+                MostrarCookiesArchivo();
+                _avisoBloqueoMostrado = false;
+                Log("Sesión de YouTube iniciada dentro del programa ✔");
+            }
+        }
+        await RevisarSesionAsync();
+    }
+
+    private async void BtnSesionSalir_Click(object sender, RoutedEventArgs e)
+    {
+        if (MessageBox.Show(this, "¿Cerrar la sesión de YouTube en el programa?", "MultiDownloader Pro",
+                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        await SesionYouTube.CerrarSesionAsync();
+        if (_cfg.Navegador == 7)
+        {
+            _cfg.Navegador = 0;
+            _cfg.Guardar();
+            _listo = false;
+            CmbNavegador.SelectedIndex = 0;
+            _listo = true;
+        }
+        Log("Sesión de YouTube cerrada.");
+        await RevisarSesionAsync();
+    }
+
+    private async Task RevisarSesionAsync()
+    {
+        var activa = false;
+        if (SesionYouTube.HayWebView2 && Directory.Exists(SesionYouTube.CarpetaNavegador))
+            activa = await SesionYouTube.HaySesionAsync();
+        var verde = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x22, 0xC5, 0x5E));
+        var gris = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x8A, 0x96, 0xAD));
+        PuntoSesion.Fill = PuntoSesionLateral.Fill = activa ? verde : gris;
+        TxtSesionEstado.Text = activa
+            ? (_cfg.Navegador == 7 ? "Sesión iniciada y en uso ✔" : "Sesión iniciada (elige «Cuenta de YouTube dentro del programa» abajo para usarla)")
+            : "Sin sesión";
+        TxtSesionLateral.Text = activa && _cfg.Navegador == 7 ? "YouTube: sesión activa" : "YouTube: sin sesión";
+        TxtBtnSesion.Text = activa ? "Ver / cambiar cuenta" : "Iniciar sesión en YouTube";
+        BtnSesionSalir.Visibility = activa ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>Antes de usar yt-dlp: renueva y exporta las cookies de la sesión interna.</summary>
+    private async Task PrepararSesionAsync()
+    {
+        if (_cfg.Navegador != 7) return;
+        if (!await SesionYouTube.ExportarAsync())
+        {
+            Log("⚠ La sesión de YouTube del programa se cerró o venció. Vuelve a iniciar sesión en Ajustes.");
+            await RevisarSesionAsync();
         }
     }
 
