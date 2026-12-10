@@ -26,11 +26,22 @@ Programa de Windows hecho en C# / .NET 8 / WPF, con <a href="https://github.com/
 ## Uso
 
 1. Descarga `MultiDownloaderPro.exe` desde [Releases](../../releases) (no necesita instalar .NET).
-2. La primera vez descarga solo yt-dlp y ffmpeg (~140 MB, una sola vez) en `%LOCALAPPDATA%\MP3Descargador\bin`.
-   También puedes poner `yt-dlp.exe` y `ffmpeg.exe` junto al programa (modo portable).
+2. La primera vez descarga solo yt-dlp, ffmpeg y Deno (~185 MB, una sola vez) en `%LOCALAPPDATA%\MP3Descargador\bin`.
+   Deno es el motor JavaScript que yt-dlp necesita para YouTube desde la versión 2025.11.
+   También puedes poner `yt-dlp.exe`, `ffmpeg.exe` y `deno.exe` junto al programa (modo portable).
 3. Pega tus enlaces y presiona **Descargar todo**, o usa **Descarga individual** para elegir la calidad.
 
 > Windows SmartScreen puede advertir porque el ejecutable no está firmado: «Más información» → «Ejecutar de todas formas».
+
+## Si YouTube pide «confirmar que no eres un robot»
+
+YouTube bloquea por un rato una conexión que descarga muchos videos seguidos. Para arreglarlo:
+
+1. Abre YouTube en **Firefox** con tu cuenta iniciada.
+2. En **Ajustes → Usar la sesión de este navegador** elige Firefox (o carga un archivo `cookies.txt`).
+3. Baja las descargas simultáneas a 1 o 2.
+
+También se quita solo esperando 1–2 horas o reiniciando el módem.
 
 ## Compilar
 

@@ -855,7 +855,10 @@
                                 <ComboBoxItem Content="Microsoft Edge"/>
                                 <ComboBoxItem Content="Brave"/>
                                 <ComboBoxItem Content="Opera"/>
+                                <ComboBoxItem Content="Archivo cookies.txt…"/>
                             </ComboBox>
+                            <TextBlock x:Name="TxtCookiesArchivo" Foreground="{DynamicResource TextSoft}" FontSize="12" Margin="0,6,0,0"
+                                       TextWrapping="Wrap" Visibility="Collapsed"/>
                         </StackPanel>
                     </Border>
 
@@ -911,7 +914,7 @@
                                 <TextBlock Foreground="{DynamicResource Accent}" FontWeight="SemiBold"><Run Text="&#xE945;" FontFamily="{StaticResource Iconos}"/> Rápido</TextBlock>
                             </Border>
                         </WrapPanel>
-                        <TextBlock Text="Versión 2.3  ·  Cyber Conexión, Zacapa  ·  Tel. 3636 5189" HorizontalAlignment="Center" FontWeight="SemiBold"/>
+                        <TextBlock Text="Versión 2.4  ·  Cyber Conexión, Zacapa  ·  Tel. 3636 5189" HorizontalAlignment="Center" FontWeight="SemiBold"/>
                         <TextBlock Text="Motor: yt-dlp y ffmpeg (software libre)" HorizontalAlignment="Center"
                                    Foreground="{DynamicResource TextSoft}" Margin="0,6,0,0"/>
                         <TextBlock Text="Descarga solo contenido que tengas derecho a guardar." HorizontalAlignment="Center"

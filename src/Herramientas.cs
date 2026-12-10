@@ -27,6 +27,12 @@ public static class Herramientas
     public static bool HayYtDlp => File.Exists(RutaYtDlp);
     public static bool HayFfmpeg => File.Exists(RutaFfmpeg);
 
+    /// <summary>Deno: motor JavaScript que yt-dlp necesita para YouTube (desde 2025.11).</summary>
+    public static string RutaDeno => Buscar("deno.exe");
+    public static bool HayDeno => File.Exists(RutaDeno);
+    public static bool TodoListo => HayYtDlp && HayFfmpeg && HayDeno;
+    private const string UrlDeno = "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip";
+
     private static string Buscar(string exe)
     {
         var junto = Path.Combine(AppContext.BaseDirectory, exe);
@@ -38,7 +44,7 @@ public static class Herramientas
     private static HttpClient CrearHttp()
     {
         var h = new HttpClient { Timeout = TimeSpan.FromMinutes(30) };
-        h.DefaultRequestHeaders.UserAgent.ParseAdd("MultiDownloaderPro/2.0");
+        h.DefaultRequestHeaders.UserAgent.ParseAdd("MultiDownloaderPro/2.4");
         return h;
     }
 
@@ -67,6 +73,21 @@ public static class Herramientas
                     if (nombre is "ffmpeg.exe" or "ffprobe.exe")
                         entrada.ExtractToFile(Path.Combine(CarpetaBin, entrada.Name), overwrite: true);
                 }
+            }, ct);
+            File.Delete(zip);
+        }
+
+        if (!HayDeno)
+        {
+            var zip = Path.Combine(CarpetaBin, "deno.zip");
+            await DescargarArchivoAsync(UrlDeno, zip, p => reporte("Descargando Deno (necesario para YouTube, ~45 MB)…", p), ct);
+            reporte("Extrayendo Deno…", 100);
+            await Task.Run(() =>
+            {
+                using var archivo = ZipFile.OpenRead(zip);
+                foreach (var entrada in archivo.Entries)
+                    if (entrada.Name.Equals("deno.exe", StringComparison.OrdinalIgnoreCase))
+                        entrada.ExtractToFile(Path.Combine(CarpetaBin, "deno.exe"), overwrite: true);
             }, ct);
             File.Delete(zip);
         }

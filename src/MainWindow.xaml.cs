@@ -61,7 +61,8 @@ public partial class MainWindow : Window
         ChkPortada.IsChecked = _cfg.Portada;
         ChkAbrir.IsChecked = _cfg.AbrirAlTerminar;
         CmbTema.SelectedIndex = _cfg.ModoTemaEfectivo;
-        CmbNavegador.SelectedIndex = Math.Clamp(_cfg.Navegador, 0, 5);
+        CmbNavegador.SelectedIndex = Math.Clamp(_cfg.Navegador, 0, 6);
+        MostrarCookiesArchivo();
         ActualizarBotonTema();
         Microsoft.Win32.SystemEvents.UserPreferenceChanged += SistemaCambioTema;
         Closed += (_, _) => Microsoft.Win32.SystemEvents.UserPreferenceChanged -= SistemaCambioTema;
@@ -159,8 +160,25 @@ public partial class MainWindow : Window
     private void CmbNavegador_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!_listo) return;
+        if (CmbNavegador.SelectedIndex == 6)
+        {
+            var dlg = new OpenFileDialog
+            {
+                Title = "Elige el archivo cookies.txt exportado de tu navegador",
+                Filter = "Cookies (*.txt)|*.txt|Todos los archivos|*.*"
+            };
+            if (dlg.ShowDialog(this) != true)
+            {
+                _listo = false;
+                CmbNavegador.SelectedIndex = Math.Clamp(_cfg.Navegador, 0, 6) == 6 && File.Exists(_cfg.CookiesArchivo) ? 6 : _cfg.Navegador == 6 ? 0 : _cfg.Navegador;
+                _listo = true;
+                return;
+            }
+            _cfg.CookiesArchivo = dlg.FileName;
+        }
         _cfg.Navegador = CmbNavegador.SelectedIndex;
         _cfg.Guardar();
+        MostrarCookiesArchivo();
     }
 
     [DllImport("dwmapi.dll")]
@@ -182,14 +200,16 @@ public partial class MainWindow : Window
 
     private async Task PrepararHerramientasAsync()
     {
-        if (Herramientas.HayYtDlp && Herramientas.HayFfmpeg)
+        if (Herramientas.TodoListo)
         {
             await MostrarVersionAsync();
             return;
         }
 
         BloquearUI(true, permitirCancelar: false);
-        Log("Primera vez: descargando yt-dlp y ffmpeg. Esto se hace una sola vez.");
+        Log(Herramientas.HayYtDlp && Herramientas.HayFfmpeg
+            ? "Descargando Deno (YouTube ahora lo necesita). Se hace una sola vez."
+            : "Primera vez: descargando yt-dlp, ffmpeg y Deno. Esto se hace una sola vez.");
         try
         {
             await Herramientas.AsegurarAsync((texto, p) => Dispatcher.Invoke(() =>
@@ -227,8 +247,8 @@ public partial class MainWindow : Window
             return;
         }
         var v = await Herramientas.VersionYtDlpAsync();
-        TxtHerramientas.Text = $"yt-dlp {v} · ffmpeg listo";
-        TxtCfgVersion.Text = $"yt-dlp versión {v}   ·   ffmpeg instalado";
+        TxtHerramientas.Text = $"yt-dlp {v} · ffmpeg · deno" + (Herramientas.HayDeno ? "" : " (falta)");
+        TxtCfgVersion.Text = $"yt-dlp versión {v}   ·   ffmpeg instalado   ·   Deno {(Herramientas.HayDeno ? "instalado" : "NO instalado")}";
         PuntoEstado.Fill = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x22, 0xC5, 0x5E));
     }
 
@@ -480,10 +500,10 @@ public partial class MainWindow : Window
                 MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
-        if (!Herramientas.HayYtDlp || !Herramientas.HayFfmpeg)
+        if (!Herramientas.TodoListo)
         {
             await PrepararHerramientasAsync();
-            if (!Herramientas.HayYtDlp || !Herramientas.HayFfmpeg) return;
+            if (!Herramientas.HayYtDlp || !Herramientas.HayFfmpeg) return;   // sin Deno igual se intenta
         }
 
         var meta = EsVideo
@@ -621,6 +641,9 @@ public partial class MainWindow : Window
 
         try { Directory.Delete(tempLote, true); } catch { }
 
+        var hayBloqueo = _huboBloqueo;
+        _huboBloqueo = false;
+
         var ok = _cola.Count(x => x.Tipo == EstadoElemento.Listo);
         var mal = _cola.Count(x => x.Tipo == EstadoElemento.Error);
         var cancelados = _cola.Count(x => x.Tipo == EstadoElemento.Cancelado);
@@ -643,7 +666,8 @@ public partial class MainWindow : Window
                 if (modoFinal == 2 && rutaZip != null) Process.Start("explorer.exe", $"/select,\"{rutaZip}\"");
                 else AbrirCarpeta(carpetaLote);
             }
-            if (mal > 0)
+            if (hayBloqueo) AvisoBloqueo();
+            else if (mal > 0)
                 MessageBox.Show(this,
                     $"Se descargaron {archivos.Length} archivo(s) en:\n{destinoTxt}\n\n{mal} enlace(s) fallaron. " +
                     "Puedes usar «Reintentar fallidos» o «Actualizar yt-dlp».",
@@ -654,7 +678,8 @@ public partial class MainWindow : Window
         else
         {
             TxtGeneral.Text = ct.IsCancellationRequested ? "Cancelado." : "No se descargó ningún archivo.";
-            if (!ct.IsCancellationRequested && mal > 0)
+            if (hayBloqueo) AvisoBloqueo();
+            else if (!ct.IsCancellationRequested && mal > 0)
                 MessageBox.Show(this,
                     "No se pudo descargar ningún archivo.\n\nRevisa los enlaces o presiona «Actualizar yt-dlp» (YouTube cambia seguido).",
                     "MultiDownloader Pro", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -689,6 +714,7 @@ public partial class MainWindow : Window
             "--newline", "--no-colors", "--encoding", "utf-8",
             "--no-mtime", "--windows-filenames", "--trim-filenames", "150",
             "--retries", "5", "--fragment-retries", "5",
+            "--sleep-requests", "0.75",
             "--ffmpeg-location", Herramientas.CarpetaFfmpeg,
             // Los archivos a medio bajar quedan en temp; a la carpeta del lote solo llega el archivo terminado.
             "-P", "home:" + carpetaLote,
@@ -885,14 +911,63 @@ public partial class MainWindow : Window
             {
                 el.Tipo = EstadoElemento.Error;
                 el.Estado = "Error: " + TraducirError(ultimoError ?? $"yt-dlp terminó con código {proc.ExitCode}");
+                if (EsBloqueoBot(ultimoError)) _huboBloqueo = true;
             }
         });
     }
 
+    private void MostrarCookiesArchivo()
+    {
+        var usar = _cfg.Navegador == 6 && !string.IsNullOrEmpty(_cfg.CookiesArchivo);
+        TxtCookiesArchivo.Visibility = usar ? Visibility.Visible : Visibility.Collapsed;
+        if (usar) TxtCookiesArchivo.Text = "Usando: " + _cfg.CookiesArchivo +
+            (File.Exists(_cfg.CookiesArchivo) ? "" : "   (¡el archivo ya no existe!)");
+    }
+
     private IEnumerable<string> ArgsSesion()
     {
-        var navegador = _cfg.Navegador switch { 1 => "firefox", 2 => "chrome", 3 => "edge", 4 => "brave", 5 => "opera", _ => null };
-        return navegador != null ? new[] { "--cookies-from-browser", navegador } : Array.Empty<string>();
+        var a = new List<string>();
+        // Deno resuelve los "retos" de JavaScript de YouTube
+        if (Herramientas.HayDeno) a.AddRange(new[] { "--js-runtimes", "deno:" + Herramientas.RutaDeno });
+        if (_cfg.Navegador == 6 && File.Exists(_cfg.CookiesArchivo))
+            a.AddRange(new[] { "--cookies", _cfg.CookiesArchivo! });
+        else
+        {
+            var navegador = _cfg.Navegador switch { 1 => "firefox", 2 => "chrome", 3 => "edge", 4 => "brave", 5 => "opera", _ => null };
+            if (navegador != null) a.AddRange(new[] { "--cookies-from-browser", navegador });
+        }
+        return a;
+    }
+
+    private static bool EsBloqueoBot(string? e) =>
+        e != null && (e.Contains("not a bot", StringComparison.OrdinalIgnoreCase) ||
+                      (e.Contains("confirm you", StringComparison.OrdinalIgnoreCase) && !e.Contains("age", StringComparison.OrdinalIgnoreCase)));
+
+    private bool _huboBloqueo;
+    private bool _avisoBloqueoMostrado;
+
+    /// <summary>Explica qué hacer cuando YouTube pide "confirmar que no eres un robot".</summary>
+    private void AvisoBloqueo()
+    {
+        if (_avisoBloqueoMostrado) return;
+        _avisoBloqueoMostrado = true;
+        var conSesion = _cfg.Navegador != 0;
+        var r = MessageBox.Show(this,
+            "YouTube bloqueó por un rato las descargas desde tu internet (pide «confirmar que no eres un robot»).\n" +
+            "Pasa cuando se bajan muchos videos seguidos desde la misma conexión.\n\n" +
+            "Cómo arreglarlo:\n" +
+            "  1. Abre YouTube en Firefox con tu cuenta de Google iniciada.\n" +
+            "  2. En Ajustes → «Usar la sesión de este navegador» elige Firefox.\n" +
+            "  3. Baja las descargas simultáneas a 1 o 2.\n\n" +
+            "También se quita solo si esperas 1 o 2 horas, o si reinicias el módem (cambia tu IP).\n\n" +
+            (conSesion ? "Ya tienes una sesión configurada: revisa que en ese navegador estés con la cuenta abierta en YouTube.\n\n" : "") +
+            "¿Abrir Ajustes ahora?",
+            "YouTube pidió verificación", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (r == MessageBoxResult.Yes)
+        {
+            CerrarBusqueda();
+            NavAjustes.IsChecked = true;
+        }
     }
 
     private static string TraducirError(string e)
@@ -902,9 +977,10 @@ public partial class MainWindow : Window
         if (x.Contains("private video")) return "el video es privado";
         if (x.Contains("sign in to confirm your age") || x.Contains("age-restricted")) return "el video pide confirmar la edad (necesita cuenta)";
         if (x.Contains("video unavailable") || x.Contains("not available")) return "el video no está disponible";
+        if (EsBloqueoBot(e)) return "YouTube pidió verificar que no eres un robot (muchas descargas seguidas). Usa la sesión de Firefox en Ajustes o espera un rato";
         if (x.Contains("could not copy") && x.Contains("cookie")) return "no se pudo leer la sesión del navegador: ciérralo y vuelve a intentar (o usa Firefox)";
         if (x.Contains("failed to decrypt") || x.Contains("dpapi")) return "Windows bloqueó la sesión de ese navegador; en Ajustes elige Firefox";
-        if (x.Contains("login required") || x.Contains("log in") || x.Contains("cookies"))
+        if (x.Contains("login required") || x.Contains("log in") || x.Contains("--cookies"))
             return "este video pide iniciar sesión: en Ajustes elige el navegador donde tienes tu cuenta abierta";
         if (x.Contains("sign in to confirm") || x.Contains("bot")) return "YouTube pidió verificación; presiona «Actualizar yt-dlp» y espera un rato";
         if (x.Contains("http error 403")) return "acceso bloqueado (403); presiona «Actualizar yt-dlp»";

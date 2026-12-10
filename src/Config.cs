@@ -21,7 +21,8 @@ public class Config
     public bool AbrirAlTerminar { get; set; } = true;
     public bool Oscuro { get; set; }           // (versión anterior)
     public int? ModoTema { get; set; }         // 0 sistema, 1 claro, 2 oscuro
-    public int Navegador { get; set; }         // 0 ninguno, 1 Firefox, 2 Chrome, 3 Edge, 4 Brave, 5 Opera
+    public int Navegador { get; set; }         // 0 ninguno, 1 Firefox, 2 Chrome, 3 Edge, 4 Brave, 5 Opera, 6 cookies.txt
+    public string? CookiesArchivo { get; set; }
 
     public int ModoTemaEfectivo => ModoTema ?? (Oscuro ? 2 : 0);
 

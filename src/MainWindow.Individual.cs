@@ -58,7 +58,7 @@ public partial class MainWindow
             AbrirBusqueda(entrada, modoLote: false);
             return;
         }
-        if (!Herramientas.HayYtDlp || !Herramientas.HayFfmpeg)
+        if (!Herramientas.TodoListo)
         {
             await PrepararHerramientasAsync();
             if (!Herramientas.HayYtDlp) return;
@@ -78,6 +78,7 @@ public partial class MainWindow
             {
                 MensajeInd("\uE783", "No se pudo analizar: " + TraducirError(error ?? "sin respuesta"));
                 Log("✖ Análisis: " + error);
+                if (EsBloqueoBot(error)) AvisoBloqueo();
                 return;
             }
             MostrarAnalisis(json.Value);
@@ -127,16 +128,23 @@ public partial class MainWindow
         var salida = p.StandardOutput.ReadToEnd();
         p.WaitForExit();
         var err = errTask.Result;
-        if (string.IsNullOrWhiteSpace(salida))
-        {
-            var linea = err.Split('\n').LastOrDefault(l => l.StartsWith("ERROR:"));
-            return (null, (linea?[6..] ?? err).Trim());
-        }
-        var raiz = JsonDocument.Parse(salida).RootElement.Clone();
+        var linea = err.Split('\n').LastOrDefault(l => l.StartsWith("ERROR:"));
+        var mensajeError = (linea?[6..] ?? err).Trim();
+        // Cuando YouTube rechaza el video, yt-dlp imprime "null" en vez del JSON
+        if (string.IsNullOrWhiteSpace(salida) || salida.Trim() == "null")
+            return (null, mensajeError.Length > 0 ? mensajeError : "yt-dlp no devolvió información del video");
+        JsonElement raiz;
+        try { raiz = JsonDocument.Parse(salida).RootElement.Clone(); }
+        catch { return (null, mensajeError.Length > 0 ? mensajeError : "respuesta inválida de yt-dlp"); }
+        if (raiz.ValueKind != JsonValueKind.Object)
+            return (null, mensajeError.Length > 0 ? mensajeError : "yt-dlp no devolvió información del video");
         // Búsqueda por nombre: viene como "playlist" con un resultado
         if (Txt(raiz, "_type") == "playlist" && raiz.TryGetProperty("entries", out var ent) &&
             ent.ValueKind == JsonValueKind.Array && ent.GetArrayLength() > 0)
+        {
+            if (ent[0].ValueKind != JsonValueKind.Object) return (null, "no se encontró ningún resultado");
             raiz = ent[0].Clone();
+        }
         return (raiz, null);
     }
 
@@ -368,6 +376,8 @@ public partial class MainWindow
             RbIndVideo.IsEnabled = CmbIndVideo.IsEnabled = CmbIndVideo.Items.Count > 0 && CmbIndVideo.Items[0] is ComboBoxItem { Tag: int t } && t > 0;
             CmbIndAudio.IsEnabled = true;
         }
+
+        if (_huboBloqueo) { _huboBloqueo = false; AvisoBloqueo(); }
 
         if (el.Tipo == EstadoElemento.Listo)
         {
