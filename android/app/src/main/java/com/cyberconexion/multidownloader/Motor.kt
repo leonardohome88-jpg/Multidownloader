@@ -125,7 +125,9 @@ object Motor {
             r.addOption("--ignore-no-formats-error")
             r.addCommands(listOf("--print-to-file", "%()j", archivo.absolutePath))
             comunes(ctx, r)
+            Registro.agregar("── Analizar: $url")
             YoutubeDL.getInstance().execute(r, id) { _, _, linea ->
+                Registro.agregar(linea)
                 pasoLegible(linea)?.let { if (it != ultimo) { ultimo = it; alAvanzar(it) } }
             }
             val txt = if (archivo.exists()) archivo.readText().trim() else ""
@@ -139,6 +141,7 @@ object Motor {
         } catch (e: YoutubeDL.CanceledException) {
             Result.failure(Exception(if (vigilante.isCompleted) "tardó más de 3 minutos (se quedó en: $ultimo)" else "cancelado"))
         } catch (e: Exception) {
+            Registro.agregar("ERROR (analizar): " + (e.message ?: e.toString()))
             Result.failure(Exception(mensajeError(e)))
         } finally {
             vigilante.cancel()
@@ -239,6 +242,7 @@ object Motor {
             }
             Result.success(lista)
         } catch (e: Exception) {
+            Registro.agregar("ERROR (buscar): " + (e.message ?: e.toString()))
             Result.failure(Exception(mensajeError(e)))
         }
     }
@@ -296,7 +300,9 @@ object Motor {
         el.tipo = EstadoElemento.Descargando
         el.estado = "Conectando…"
         try {
+            Registro.agregar("── Descargar: ${el.entrada}")
             YoutubeDL.getInstance().execute(r, el.id) { _, _, linea ->
+                Registro.agregar(linea)
                 procesarLinea(linea, el, p, home, alTerminarArchivo,
                     getItem = { item }, setItem = { a, b -> item = a; total = b },
                     getFase = { fase }, setFase = { fase = it },
@@ -306,6 +312,7 @@ object Motor {
             throw kotlinx.coroutines.CancellationException("cancelado")
         } catch (e: YoutubeDLException) {
             // Puede fallar parcialmente (por ejemplo en una playlist): se guarda lo que haya
+            Registro.agregar("ERROR (descargar): " + (e.message ?: e.toString()))
             if (el.archivos == 0) {
                 el.errorOriginal = mensajeError(e)
                 el.tipo = EstadoElemento.Error

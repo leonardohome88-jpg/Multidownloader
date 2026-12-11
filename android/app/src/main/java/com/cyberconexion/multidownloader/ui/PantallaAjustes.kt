@@ -110,6 +110,38 @@ fun PantallaAjustes() {
             }
         }
 
+        // ── Registro técnico ──
+        Tarjeta {
+            var ver by remember { mutableStateOf(false) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Registro técnico", fontWeight = FontWeight.SemiBold)
+                    Text("Lo que va diciendo yt-dlp. Si algo falla, cópialo y envíalo.", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                TextButton(onClick = { ver = !ver }) { Text(if (ver) "Ocultar" else "Ver") }
+            }
+            if (ver) {
+                Spacer(Modifier.height(6.dp))
+                Surface(color = MaterialTheme.colorScheme.surfaceContainerHighest, shape = RoundedCornerShape(10.dp)) {
+                    Text(
+                        Registro.lineas.takeLast(80).joinToString("\n").ifEmpty { "(vacío)" },
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                        fontSize = androidx.compose.ui.unit.TextUnit(10.5f, androidx.compose.ui.unit.TextUnitType.Sp),
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp).verticalScroll(rememberScrollState()).padding(10.dp),
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+                    OutlinedButton(onClick = {
+                        val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                        cm.setPrimaryClip(android.content.ClipData.newPlainText("Registro", Registro.texto()))
+                        Toast.makeText(ctx, "Registro copiado", Toast.LENGTH_SHORT).show()
+                    }) { Icon(Icons.Default.ContentCopy, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Copiar") }
+                    TextButton(onClick = { Registro.lineas.clear() }) { Text("Borrar") }
+                }
+            }
+        }
+
         // ── Apariencia ──
         Tarjeta {
             Text("Tema", fontWeight = FontWeight.SemiBold)
