@@ -24,6 +24,24 @@ Programa de Windows hecho en C# / .NET 8 / WPF, con <a href="https://github.com/
 - Tema **claro, oscuro o igual que Windows**.
 - Botón para **actualizar yt-dlp** en un clic (YouTube cambia seguido).
 
+## Android (APK)
+
+En la carpeta [`android/`](android) está la versión para teléfonos, con las mismas funciones:
+descarga en lote e individual, búsqueda en YouTube con portadas y «Cargar más», sesión de YouTube dentro de la app,
+descargas en segundo plano con notificación, y «Compartir» desde YouTube/TikTok/Facebook directo a la app.
+
+- Motor: [youtubedl-android](https://github.com/yausername/youtubedl-android) 0.18.1 (yt-dlp + Python 3.12 + **QuickJS** + ffmpeg).
+  QuickJS es el motor JavaScript que yt-dlp necesita para YouTube (en Android reemplaza a Deno).
+- Kotlin + Jetpack Compose (Material 3). Android 7.0 o superior.
+- Los archivos se guardan en `Música/MultiDownloader/<lote>`, `Películas/MultiDownloader/<lote>` y los ZIP en `Descargas/MultiDownloader`.
+- APK: `arm64-v8a` (casi todos los teléfonos), `armeabi-v7a` (teléfonos viejos), `x86_64` (emuladores).
+  GitHub Actions lo compila solo en cada cambio (pestaña **Actions → APK de Android → Artifacts**).
+
+```bash
+cd android
+./gradlew assembleRelease   # APK en app/build/outputs/apk/release/
+```
+
 ## Uso
 
 1. Descarga `MultiDownloaderPro.exe` desde [Releases](../../releases) (no necesita instalar .NET).
