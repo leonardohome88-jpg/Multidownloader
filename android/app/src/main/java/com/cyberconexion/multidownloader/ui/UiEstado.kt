@@ -22,6 +22,8 @@ object UiEstado {
     var url by mutableStateOf("")
     var analisis by mutableStateOf<Analisis?>(null)
     var analizando by mutableStateOf(false)
+    var analisisPaso by mutableStateOf("")
+    var analisisInicio = 0L
     var errorAnalisis by mutableStateOf<String?>(null)
     var indVideo by mutableStateOf(true)
     var indCalidadVideo by mutableIntStateOf(0)

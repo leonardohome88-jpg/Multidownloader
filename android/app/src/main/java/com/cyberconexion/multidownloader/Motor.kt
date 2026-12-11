@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
@@ -87,28 +88,67 @@ object Motor {
 
     // ───────────────────────── Analizar (descarga individual) ─────────────────────────
 
-    suspend fun analizar(ctx: Context, url: String): Result<Analisis> = withContext(Dispatchers.IO) {
+    /** Traduce lo que va haciendo yt-dlp a algo entendible. */
+    fun pasoLegible(linea: String): String? {
+        val l = linea.lowercase()
+        return when {
+            linea.isBlank() -> null
+            "jsc" in l || "challenge" in l || "quickjs" in l || "solving" in l -> "Resolviendo el reto de YouTube con QuickJS (puede tardar un poco)…"
+            "extracting url" in l -> "Conectando…"
+            "downloading webpage" in l -> "Leyendo la página del video…"
+            "player api json" in l || "player" in l && "download" in l -> "Consultando el reproductor…"
+            "m3u8" in l || "manifest" in l || "formats" in l -> "Obteniendo las calidades disponibles…"
+            "cookies" in l -> "Usando tu sesión de YouTube…"
+            linea.startsWith("[info]") -> "Preparando la lista de calidades…"
+            linea.startsWith("[") -> linea.substringBefore(":").take(60) + "…"
+            else -> null
+        }
+    }
+
+    suspend fun analizar(ctx: Context, url: String, alAvanzar: (String) -> Unit = {}): Result<Analisis> = withContext(Dispatchers.IO) {
         asegurar(ctx)
+        alAvanzar("Preparando tu sesión de YouTube…")
         Sesion.preparar(ctx)
+        val id = "analizar_" + System.nanoTime()
+        // La información (que en YouTube pesa cientos de KB) se escribe a un archivo, no a la salida de texto
+        val archivo = File(ctx.cacheDir, "$id.json").apply { delete() }
+        analisisActual = id
+        var ultimo = "Conectando…"
+        alAvanzar(ultimo)
+        val vigilante = App.scope.launch {
+            kotlinx.coroutines.delay(180_000)
+            cancelar(id)
+        }
         try {
             val r = YoutubeDLRequest(url)
-            r.addOption("-J"); r.addOption("--no-playlist")
+            r.addOption("--simulate"); r.addOption("--no-playlist"); r.addOption("--newline")
+            r.addOption("--ignore-no-formats-error")
+            r.addCommands(listOf("--print-to-file", "%()j", archivo.absolutePath))
             comunes(ctx, r)
-            val resp = YoutubeDL.getInstance().execute(r, "analizar")
-            val txt = resp.out.trim()
-            if (txt.isEmpty() || txt == "null") return@withContext Result.failure(Exception(mensajeError(Exception(resp.err))))
-            var v = JSONObject(txt)
+            YoutubeDL.getInstance().execute(r, id) { _, _, linea ->
+                pasoLegible(linea)?.let { if (it != ultimo) { ultimo = it; alAvanzar(it) } }
+            }
+            val txt = if (archivo.exists()) archivo.readText().trim() else ""
+            if (txt.isEmpty() || txt == "null") return@withContext Result.failure(Exception("yt-dlp no devolvió información del video"))
+            var v = JSONObject(txt.lineSequence().first { it.isNotBlank() })
             if (v.optString("_type") == "playlist") {
                 val e = v.optJSONArray("entries")?.optJSONObject(0) ?: return@withContext Result.failure(Exception("no se encontró ningún resultado"))
                 v = e
             }
             Result.success(leerAnalisis(v, url))
         } catch (e: YoutubeDL.CanceledException) {
-            Result.failure(Exception("cancelado"))
+            Result.failure(Exception(if (vigilante.isCompleted) "tardó más de 3 minutos (se quedó en: $ultimo)" else "cancelado"))
         } catch (e: Exception) {
             Result.failure(Exception(mensajeError(e)))
-        }
+        } finally {
+            vigilante.cancel()
+            archivo.delete()
+            analisisActual = null
+        }.also { analisisActual = null }
     }
+
+    @Volatile var analisisActual: String? = null
+    fun cancelarAnalisis() { analisisActual?.let { cancelar(it) } }
 
     private fun JSONObject.txt(k: String): String? = if (has(k) && !isNull(k)) optString(k).takeIf { it.isNotEmpty() } else null
     private fun JSONObject.num(k: String): Double? = if (has(k) && !isNull(k)) optDouble(k).takeIf { !it.isNaN() } else null
@@ -177,7 +217,7 @@ object Motor {
             r.addOption("--flat-playlist"); r.addOption("-J")
             r.addOption("--playlist-items", "$desde:$hasta")
             r.addOption("--no-warnings")
-            val resp = YoutubeDL.getInstance().execute(r, "buscar")
+            val resp = YoutubeDL.getInstance().execute(r, "buscar_" + System.nanoTime())
             val v = JSONObject(resp.out.trim())
             val arr = v.optJSONArray("entries")
             val lista = mutableListOf<Resultado>()

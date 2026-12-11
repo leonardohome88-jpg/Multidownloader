@@ -31,23 +31,23 @@ import kotlinx.coroutines.launch
 
 const val SUB_INDIVIDUAL = "Individuales"
 
-/** Analiza un enlace (o busca si es un nombre). */
-fun analizarAhora(ctx: android.content.Context, scope: kotlinx.coroutines.CoroutineScope) {
+/** Analiza un enlace (o busca si es un nombre). Corre en segundo plano: no se pierde al cambiar de pestaña. */
+fun analizarAhora(ctx: android.content.Context, @Suppress("UNUSED_PARAMETER") scope: kotlinx.coroutines.CoroutineScope? = null) {
     val e = UiEstado
     val t = e.url.trim()
     if (t.isEmpty() || e.analizando || Descargas.indTrabajando) return
     if (!Util.esEnlace(t)) { abrirBusqueda(t, modoLote = false); return }
     e.analizando = true; e.errorAnalisis = null; e.analisis = null
-    scope.launch {
-        Motor.analizar(ctx, t)
+    e.analisisPaso = "Conectando…"; e.analisisInicio = System.currentTimeMillis()
+    App.scope.launch {
+        Motor.analizar(ctx.applicationContext, t) { paso -> e.analisisPaso = paso }
             .onSuccess { a ->
                 e.analisis = a
-                e.indVideo = a.calidadesVideo.isNotEmpty() && e.indVideo
                 if (a.calidadesVideo.isEmpty()) e.indVideo = false
                 // por defecto 1080p o la más alta por debajo
                 e.indCalidadVideo = a.calidadesVideo.indexOfFirst { it.altura <= 1080 }.coerceAtLeast(0)
             }
-            .onFailure { e.errorAnalisis = it.message ?: "error desconocido" }
+            .onFailure { if (it.message != "cancelado") e.errorAnalisis = it.message ?: "error desconocido" }
         e.analizando = false
     }
 }
@@ -94,10 +94,20 @@ fun PantallaIndividual() {
 
         when {
             e.analizando -> Tarjeta {
+                var segundos by remember { mutableIntStateOf(0) }
+                LaunchedEffect(Unit) {
+                    while (true) { segundos = ((System.currentTimeMillis() - e.analisisInicio) / 1000).toInt(); kotlinx.coroutines.delay(1000) }
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(Modifier.size(28.dp)); Spacer(Modifier.width(14.dp))
-                    Text("Analizando… buscando las calidades disponibles")
+                    Column(Modifier.weight(1f)) {
+                        Text("Analizando… ${segundos} s", fontWeight = FontWeight.SemiBold)
+                        Text(e.analisisPaso, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    TextButton(onClick = { Motor.cancelarAnalisis() }) { Text("Cancelar") }
                 }
+                if (segundos > 40) Text("YouTube a veces tarda en responder la primera vez del día. Si pasa de 3 minutos se detiene solo.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
             }
             e.errorAnalisis != null -> {
                 Tarjeta {
